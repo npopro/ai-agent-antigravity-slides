@@ -1,0 +1,1624 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đào tạo AI Agent với Antigravity — Bản trình chiếu tinh gọn</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --white: #ffffff;
+      --light-green: #689A4B;
+      --dark-green: #345635;
+      --bg-slide: #ffffff;
+      --bg-soft: #F3F7F0;
+      --border: #DDE7D7;
+      --text: #1B2A1C;
+      --muted: #5C6F5D;
+      --amber: #B47B2B;
+      --amber-soft: #FBF6EB;
+      --rose: #B83B3B;
+      --rose-soft: #FDF2F2;
+      --font-sans: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    }
+
+    body.dark-mode {
+      --bg-slide: #142316;
+      --bg-soft: #1D3220;
+      --border: #2E4B31;
+      --text: #ffffff;
+      --muted: #B9CCB6;
+      --amber-soft: rgba(226, 179, 84, 0.16);
+      --rose-soft: rgba(229, 115, 115, 0.16);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      font-family: var(--font-sans);
+      background: var(--bg-slide); color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .progress-track { position: fixed; top: 0; left: 0; right: 0; height: 4px; background: rgba(52,86,53,0.12); z-index: 60; }
+    .progress-fill { height: 100%; width: 0; background: linear-gradient(90deg, #345635, #689A4B); transition: width 0.35s ease; }
+
+    .stage { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+
+    .slide {
+      position: absolute; inset: 0;
+      padding: 48px 76px 84px 76px;
+      display: flex; flex-direction: column;
+      background: var(--bg-slide);
+      opacity: 0; visibility: hidden;
+      transform: translateX(30px);
+      transition: opacity 0.38s cubic-bezier(0.22,1,0.36,1), transform 0.38s cubic-bezier(0.22,1,0.36,1), visibility 0.38s;
+      overflow-y: auto;
+    }
+    .slide.active { opacity: 1; visibility: visible; transform: translateX(0); z-index: 10; }
+    .slide.prev { transform: translateX(-30px); }
+
+    /* Dark Green Keynote Slides (No grid lines) */
+    .slide.dark {
+      background: radial-gradient(circle at 20% 20%, rgba(104, 154, 75, 0.36), transparent 48%),
+                  radial-gradient(circle at 85% 82%, rgba(104, 154, 75, 0.22), transparent 46%),
+                  linear-gradient(135deg, #213A22 0%, #345635 58%, #274428 100%);
+      color: #ffffff;
+    }
+
+    /* Header */
+    .hd { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; margin-bottom: 30px; flex-shrink: 0; }
+    .kicker {
+      display: inline-block; font-size: 12.5px; font-weight: 800; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--light-green); margin-bottom: 10px;
+    }
+    .dark .kicker { color: #C6E6AE; }
+    h1.big {
+      font-size: clamp(36px, 4.4vw, 60px); font-weight: 900; line-height: 1.08;
+      letter-spacing: -0.03em; color: #ffffff;
+    }
+    h1.big span { color: #C6E6AE; }
+    h2.title {
+      font-size: clamp(28px, 3.2vw, 44px); font-weight: 800; line-height: 1.15;
+      letter-spacing: -0.025em; color: var(--text);
+    }
+    .dark h2.title { color: #ffffff; font-size: clamp(36px, 4.4vw, 58px); }
+    .sub { font-size: clamp(16px, 1.45vw, 20px); color: var(--muted); margin-top: 8px; font-weight: 500; }
+    .dark .sub { color: #DCEAD6; max-width: 680px; line-height: 1.5; }
+
+    .pill {
+      font-family: var(--font-mono); font-size: 13px; font-weight: 700;
+      padding: 8px 16px; border-radius: 999px;
+      background: var(--bg-soft); border: 1px solid var(--border); color: var(--dark-green);
+      white-space: nowrap; flex-shrink: 0;
+    }
+    body.dark-mode .pill { color: #C6E6AE; }
+
+    .bd { flex: 1; display: flex; flex-direction: column; justify-content: center; min-height: 0; }
+
+    /* Split Dark Layout */
+    .split-dark {
+      flex: 1; display: grid; grid-template-columns: 1.3fr 0.7fr; gap: 40px;
+      align-items: center; max-width: 1180px; width: 100%; margin: 0 auto;
+    }
+    .art-glass {
+      display: flex; align-items: center; justify-content: center;
+      padding: 24px; border-radius: 28px;
+      background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.16);
+      animation: floatY 6s ease-in-out infinite;
+    }
+    .art-glass svg { width: 100%; max-width: 260px; height: auto; }
+    @keyframes floatY { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+
+    .num-huge {
+      font-family: var(--font-mono); font-size: clamp(58px, 7.5vw, 98px); font-weight: 900; line-height: 1;
+      color: rgba(198,230,174,0.85); margin-bottom: 10px;
+    }
+    .tag-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+    .tag {
+      padding: 9px 16px; border-radius: 999px; font-size: 14px; font-weight: 700;
+      background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: #ffffff;
+    }
+
+    /* Clean Grids */
+    .g2 { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 24px; }
+    .g3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 22px; }
+    .g4 { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 18px; }
+    .g5 { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 16px; }
+
+    /* Minimal Cards */
+    .box {
+      background: var(--bg-soft); border: 1px solid var(--border);
+      border-radius: 20px; padding: 26px 24px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .box.white { background: var(--bg-slide); box-shadow: 0 8px 24px -12px rgba(52,86,53,0.12); }
+    .box.hero-green {
+      background: linear-gradient(155deg, #274428 0%, #345635 58%, #4F7F40 100%);
+      border: 2px solid #689A4B; color: #ffffff;
+      box-shadow: 0 18px 38px -12px rgba(52,86,53,0.42);
+    }
+    .box.hero-green .lbl, .box.hero-green .txt { color: #E2EFE0; }
+    .box.hero-green .ttl { color: #ffffff; }
+    .box.rose { background: var(--rose-soft); border-color: #F2C9C9; }
+    .box.amber { background: var(--amber-soft); border-color: #EAD9B2; }
+
+    .ico {
+      width: 44px; height: 44px; border-radius: 13px;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 22px; font-weight: 800; background: #ffffff;
+      border: 1px solid var(--border); color: var(--dark-green);
+    }
+    .box.hero-green .ico { background: rgba(255,255,255,0.16); border-color: rgba(255,255,255,0.3); color: #ffffff; }
+
+    .big-num { font-family: var(--font-mono); font-size: 36px; font-weight: 900; color: var(--light-green); line-height: 1; }
+    .box.hero-green .big-num { color: #C6E6AE; }
+    .ttl { font-size: 20px; font-weight: 800; color: var(--text); line-height: 1.25; }
+    .txt { font-size: 15.5px; line-height: 1.5; color: var(--muted); font-weight: 500; }
+    .lbl { font-family: var(--font-mono); font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--light-green); }
+
+    .pts { list-style: none; display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+    .pts li { font-size: 15px; line-height: 1.45; color: var(--muted); padding-left: 18px; position: relative; font-weight: 500; }
+    .pts li::before { content: '•'; position: absolute; left: 0; color: var(--light-green); font-weight: 900; font-size: 18px; line-height: 1.1; }
+    .box.hero-green .pts li { color: #EAF3E7; }
+    .box.hero-green .pts li::before { color: #C6E6AE; }
+    .box.rose .pts li::before { color: var(--rose); }
+
+    code {
+      font-family: var(--font-mono); font-size: 0.88em; font-weight: 700;
+      padding: 2px 8px; border-radius: 6px;
+      background: rgba(104,154,75,0.14); color: var(--dark-green);
+    }
+    .dark code, .box.hero-green code { background: rgba(255,255,255,0.16); color: #E2F4D5; }
+    body.dark-mode code { color: #C6E6AE; }
+
+    /* Agenda Clickable Cards */
+    .ag-card {
+      background: var(--bg-soft); border: 1px solid var(--border); border-radius: 18px;
+      padding: 20px 18px; cursor: pointer; transition: all 0.2s ease;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+    }
+    .ag-card:hover { transform: translateY(-4px); border-color: var(--light-green); box-shadow: 0 12px 26px -12px rgba(52,86,53,0.22); }
+    .ag-card.star { background: linear-gradient(155deg, #274428, #345635); border-color: #689A4B; color: #fff; }
+    .ag-card.star .ttl, .ag-card.star .lbl { color: #ffffff; }
+    .ag-card.star .big-num { color: #C6E6AE; }
+
+    /* Minimal Comparison Rows */
+    .rows { display: flex; flex-direction: column; gap: 12px; }
+    .row {
+      display: grid; grid-template-columns: 1.1fr 1fr 1.2fr 1.3fr 1.5fr; gap: 16px; align-items: center;
+      padding: 16px 22px; border-radius: 16px;
+      background: var(--bg-soft); border: 1px solid var(--border); font-size: 15.5px; font-weight: 600;
+    }
+    .row.hd-row {
+      background: transparent; border: none; padding: 4px 22px;
+      font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted);
+    }
+    .row.win {
+      background: linear-gradient(95deg, #244025 0%, #345635 50%, #528440 100%);
+      border: 2px solid #689A4B; color: #ffffff; padding: 20px 22px;
+      box-shadow: 0 0 0 4px rgba(104,154,75,0.22), 0 18px 36px -12px rgba(52,86,53,0.45);
+      transform: scale(1.012);
+    }
+    .win-tag {
+      display: inline-block; margin-top: 4px; padding: 3px 9px; border-radius: 999px;
+      background: #689A4B; color: #fff; font-size: 10.5px; font-weight: 800; letter-spacing: 0.06em;
+    }
+
+    /* Interactive Tabs */
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+    .tbtn {
+      font-family: var(--font-sans); font-size: 14px; font-weight: 700;
+      padding: 10px 18px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--bg-soft); color: var(--muted); cursor: pointer; transition: all 0.18s;
+    }
+    .tbtn:hover { border-color: var(--light-green); color: var(--dark-green); }
+    .tbtn.active { background: #345635; border-color: #345635; color: #ffffff; }
+    .tpanel { display: none; }
+    .tpanel.active { display: block; animation: fadeUp 0.22s ease; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Visual Strip */
+    .vstrip {
+      display: flex; align-items: center; justify-content: center;
+      padding: 14px 20px; margin-bottom: 20px; border-radius: 18px;
+      background: var(--bg-soft); border: 1px solid var(--border);
+    }
+    .vstrip svg { max-width: 100%; height: auto; }
+
+    /* Bottom-Right Tre Nghe Brand Logo */
+    .slide .slide-logo {
+      position: absolute !important; right: 32px; bottom: 20px; z-index: 25;
+      pointer-events: none; opacity: 0.92;
+    }
+    .slide .slide-logo img { height: 24px; width: auto; display: block; }
+    .slide.dark .slide-logo img, body.dark-mode .slide-logo img { filter: brightness(0) invert(1); }
+
+    /* Control Bar */
+    .bar {
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+      display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 999px;
+      background: rgba(34,58,35,0.94); backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.18); color: #fff; z-index: 70;
+      box-shadow: 0 12px 30px rgba(20,38,21,0.32);
+    }
+    .cbtn {
+      height: 32px; padding: 0 10px; border-radius: 999px; border: none;
+      background: transparent; color: #E7F0E4; font-family: var(--font-sans);
+      font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    .cbtn:hover { background: rgba(255,255,255,0.14); color: #fff; }
+    .cbtn.active { background: #689A4B; color: #fff; }
+    .sep { width: 1px; height: 18px; background: rgba(255,255,255,0.2); }
+    .cnt { font-family: var(--font-mono); font-weight: 700; font-size: 12.5px; color: #C8E6B4; min-width: 56px; text-align: center; }
+    .tmr {
+      font-family: var(--font-mono); font-weight: 700; font-size: 12.5px; color: #fff;
+      padding: 4px 10px; border-radius: 999px; cursor: pointer; user-select: none;
+      background: rgba(104,154,75,0.34); border: 1px solid rgba(198,230,174,0.45);
+    }
+    .tmr.run { background: rgba(226,179,84,0.28); color: #FDE68A; }
+
+    /* Notes & Overview */
+    .notes {
+      position: fixed; right: 20px; bottom: 68px; width: 390px; max-width: calc(100vw - 40px); max-height: 45vh;
+      background: rgba(26,44,27,0.97); color: #F2F7F0; border: 1px solid rgba(104,154,75,0.5);
+      border-radius: 18px; padding: 18px 20px; z-index: 80; display: none; flex-direction: column; gap: 10px; overflow-y: auto;
+    }
+    .notes.open { display: flex; }
+    .notes strong { color: #F0CB75; }
+
+    .ov {
+      position: fixed; inset: 0; background: rgba(22,38,23,0.95); backdrop-filter: blur(12px);
+      z-index: 100; display: none; flex-direction: column; padding: 28px 40px; overflow-y: auto; color: #fff;
+    }
+    .ov.open { display: flex; }
+    .ov-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px,1fr)); gap: 12px; margin-top: 20px; }
+    .ov-item {
+      background: rgba(52,86,53,0.55); border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 14px; padding: 14px; cursor: pointer;
+    }
+    .ov-item:hover, .ov-item.cur { border-color: #ffffff; background: rgba(104,154,75,0.38); }
+
+    @media (max-width: 1050px) {
+      .slide { padding: 28px 28px 84px; }
+      .split-dark, .g3, .g4, .g5 { grid-template-columns: 1fr; }
+      .g2 { grid-template-columns: 1fr; }
+      .art-glass { display: none; }
+      .row.hd-row { display: none; }
+      .row { grid-template-columns: 1fr; gap: 6px; }
+    }
+    @media print {
+      html, body, .stage { overflow: visible; height: auto; }
+      .progress-track, .bar, .notes, .ov { display: none !important; }
+      .slide { position: relative !important; opacity: 1 !important; visibility: visible !important; transform: none !important; page-break-after: always; min-height: 100vh; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+/* ==================== CINEMATIC SLIDE TRANSITIONS & STAGGERED REVEAL ==================== */
+    .stage {
+      perspective: 1600px;
+      transform-style: preserve-3d;
+    }
+
+    @keyframes floatArt {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+
+    /* Mode 1 (Default): 3D Depth + Focus Blur */
+    .slide {
+      will-change: transform, opacity, filter;
+      transform-origin: center center;
+      transform: translate3d(7%, 0, -60px) scale(0.95) rotateY(-4deg);
+      filter: blur(6px);
+      transition:
+        opacity 0.62s cubic-bezier(0.16, 1, 0.3, 1),
+        transform 0.68s cubic-bezier(0.16, 1, 0.3, 1),
+        filter 0.58s cubic-bezier(0.16, 1, 0.3, 1),
+        clip-path 0.68s cubic-bezier(0.16, 1, 0.3, 1),
+        visibility 0.62s;
+    }
+    .slide.prev {
+      transform: translate3d(-7%, 0, -60px) scale(0.95) rotateY(4deg);
+      filter: blur(6px);
+    }
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      transform: translate3d(0, 0, 0) scale(1) rotateY(0deg);
+      filter: blur(0px);
+      z-index: 10;
+    }
+
+    /* Special Chapter Bloom for Dark Cover & Section Dividers */
+    .slide.dark,
+    .slide.slide-dark {
+      transform: scale(1.07);
+      filter: blur(10px);
+    }
+    .slide.dark.prev,
+    .slide.slide-dark.prev {
+      transform: scale(0.93);
+      filter: blur(8px);
+    }
+    .slide.dark.active,
+    .slide.slide-dark.active {
+      transform: scale(1);
+      filter: blur(0px);
+    }
+
+    /* Mode 2: Keynote Zoom Morph */
+    body.fx-zoom .slide {
+      transform: scale(0.88) translateY(18px);
+      filter: blur(8px);
+    }
+    body.fx-zoom .slide.prev {
+      transform: scale(1.08) translateY(-14px);
+      filter: blur(8px);
+    }
+    body.fx-zoom .slide.active {
+      transform: scale(1) translateY(0);
+      filter: blur(0px);
+    }
+
+    /* Mode 3: Architectural Curtain Wipe */
+    body.fx-wipe .slide {
+      transform: translateX(24px);
+      filter: none;
+      clip-path: inset(0 0 0 100%);
+    }
+    body.fx-wipe .slide.prev {
+      transform: translateX(-24px);
+      filter: none;
+      clip-path: inset(0 100% 0 0);
+    }
+    body.fx-wipe .slide.active {
+      transform: translateX(0);
+      filter: none;
+      clip-path: inset(0 0 0 0);
+    }
+
+    /* Staggered Content Choreography inside Active Slide */
+    @keyframes revealUp {
+      0% { opacity: 0; transform: translate3d(0, 24px, 0) scale(0.975); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    @keyframes revealPop {
+      0% { opacity: 0; transform: scale(0.9) translateY(14px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes revealLine {
+      0% { opacity: 0; transform: translateX(-18px); }
+      100% { opacity: 1; transform: translateX(0); }
+    }
+
+    .slide.active .slide-header,
+    .slide.active .hd {
+      animation: revealLine 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation-delay: 0.06s;
+    }
+    .slide.active .hero-badge,
+    .slide.active .divider-num,
+    .slide.active .num-huge,
+    .slide.active .divider-meta {
+      animation: revealUp 0.58s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation-delay: 0.08s;
+    }
+    .slide.active .hero-title,
+    .slide.active .divider-title,
+    .slide.active h1.big,
+    .slide.active.dark h2.title {
+      animation: revealUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation-delay: 0.15s;
+    }
+    .slide.active .hero-desc,
+    .slide.active .divider-sub,
+    .slide.active.dark .sub {
+      animation: revealUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation-delay: 0.22s;
+    }
+    .slide.active .dark-art-card,
+    .slide.active .art-glass {
+      animation: revealPop 0.78s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both, floatArt 6s ease-in-out 1s infinite;
+    }
+    .slide.active .visual-strip,
+    .slide.active .vstrip {
+      animation: revealPop 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.14s both;
+    }
+
+    /* Cascade grid & list items automatically */
+    .slide.active .card,
+    .slide.active .card-soft,
+    .slide.active .card-emerald,
+    .slide.active .card-amber,
+    .slide.active .card-rose,
+    .slide.active .card-accent,
+    .slide.active .flow-box,
+    .slide.active .agenda-item,
+    .slide.active .ag-card,
+    .slide.active .frontier-col,
+    .slide.active .hero-metric,
+    .slide.active .eco-row,
+    .slide.active .row:not(.hd-row),
+    .slide.active .box,
+    .slide.active .check-item,
+    .slide.active .code-box,
+    .slide.active .divider-pill,
+    .slide.active .tag {
+      animation: revealUp 0.56s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .slide.active .grid-2 > :nth-child(1),
+    .slide.active .grid-3 > :nth-child(1),
+    .slide.active .grid-4 > :nth-child(1),
+    .slide.active .grid-5 > :nth-child(1),
+    .slide.active .grid-12 > :nth-child(1),
+    .slide.active .grid-21 > :nth-child(1),
+    .slide.active .flow-row > :nth-child(1),
+    .slide.active .frontier-grid > :nth-child(1),
+    .slide.active .agenda-grid > :nth-child(1),
+    .slide.active .hero-metrics > :nth-child(1),
+    .slide.active .g2 > :nth-child(1),
+    .slide.active .g3 > :nth-child(1),
+    .slide.active .g4 > :nth-child(1),
+    .slide.active .g5 > :nth-child(1),
+    .slide.active .eco-wrap > :nth-child(2),
+    .slide.active .rows > :nth-child(2) { animation-delay: 0.14s; }
+
+    .slide.active .grid-2 > :nth-child(2),
+    .slide.active .grid-3 > :nth-child(2),
+    .slide.active .grid-4 > :nth-child(2),
+    .slide.active .grid-5 > :nth-child(2),
+    .slide.active .grid-12 > :nth-child(2),
+    .slide.active .grid-21 > :nth-child(2),
+    .slide.active .flow-row > :nth-child(2),
+    .slide.active .frontier-grid > :nth-child(2),
+    .slide.active .agenda-grid > :nth-child(2),
+    .slide.active .hero-metrics > :nth-child(2),
+    .slide.active .g2 > :nth-child(2),
+    .slide.active .g3 > :nth-child(2),
+    .slide.active .g4 > :nth-child(2),
+    .slide.active .g5 > :nth-child(2),
+    .slide.active .eco-wrap > :nth-child(3),
+    .slide.active .rows > :nth-child(3) { animation-delay: 0.22s; }
+
+    .slide.active .grid-3 > :nth-child(3),
+    .slide.active .grid-4 > :nth-child(3),
+    .slide.active .grid-5 > :nth-child(3),
+    .slide.active .flow-row > :nth-child(3),
+    .slide.active .frontier-grid > :nth-child(3),
+    .slide.active .agenda-grid > :nth-child(3),
+    .slide.active .hero-metrics > :nth-child(3),
+    .slide.active .g3 > :nth-child(3),
+    .slide.active .g4 > :nth-child(3),
+    .slide.active .g5 > :nth-child(3),
+    .slide.active .eco-wrap > :nth-child(4),
+    .slide.active .rows > :nth-child(4) { animation-delay: 0.30s; }
+
+    .slide.active .grid-4 > :nth-child(4),
+    .slide.active .grid-5 > :nth-child(4),
+    .slide.active .flow-row > :nth-child(4),
+    .slide.active .agenda-grid > :nth-child(4),
+    .slide.active .hero-metrics > :nth-child(4),
+    .slide.active .g4 > :nth-child(4),
+    .slide.active .g5 > :nth-child(4),
+    .slide.active .eco-wrap > :nth-child(5),
+    .slide.active .rows > :nth-child(5) { animation-delay: 0.38s; }
+
+    .slide.active .grid-5 > :nth-child(5),
+    .slide.active .agenda-grid > :nth-child(5),
+    .slide.active .g4 > :nth-child(5),
+    .slide.active .g5 > :nth-child(5) { animation-delay: 0.44s; }
+
+    .slide.active .agenda-grid > :nth-child(6),
+    .slide.active .g4 > :nth-child(6) { animation-delay: 0.50s; }
+    .slide.active .agenda-grid > :nth-child(7),
+    .slide.active .g4 > :nth-child(7) { animation-delay: 0.56s; }
+    .slide.active .agenda-grid > :nth-child(8),
+    .slide.active .g4 > :nth-child(8) { animation-delay: 0.62s; }
+
+    .slide.active .callout {
+      animation: revealUp 0.58s cubic-bezier(0.16, 1, 0.3, 1) 0.42s both;
+    }
+
+    @media (prefers-reduced-motion: reduce), print {
+      .slide, .slide * {
+        animation: none !important;
+        transition: none !important;
+        filter: none !important;
+        clip-path: none !important;
+        transform: none !important;
+      }
+    }
+
+    /* ==================== SLIDE INSTRUCTOR FOOTER (BOTTOM-LEFT, ALIGNED WITH LOGO) ==================== */
+    .slide .slide-author {
+      position: absolute !important;
+      left: 32px;
+      bottom: 20px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      z-index: 25;
+      pointer-events: none;
+      font-family: var(--font-sans);
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      line-height: 1;
+      color: rgba(52, 86, 53, 0.65);
+    }
+    .slide.dark .slide-author,
+    body.dark-mode .slide-author {
+      color: rgba(255, 255, 255, 0.68);
+    }
+    @media (max-width: 900px) {
+      .slide .slide-author {
+        left: 18px;
+        bottom: 64px;
+        height: 18px;
+        font-size: 9.5px;
+      }
+    }
+    @media print {
+      .slide .slide-author {
+        left: 36px !important;
+        bottom: 24px !important;
+        height: 22px !important;
+      }
+    }
+
+    .stage { perspective: none !important; transform-style: flat !important; }
+    .slide { transform: translate3d(36px, 0, 0) scale(0.98); filter: blur(4px); }
+    .slide.prev { transform: translate3d(-36px, 0, 0) scale(0.98); filter: blur(4px); }
+    .slide.active { transform: translate3d(0, 0, 0) scale(1); filter: blur(0px); }
+    .slide.dark { transform: scale(1.03); filter: blur(6px); }
+    .slide.dark.prev { transform: scale(0.97); filter: blur(5px); }
+    .slide.dark.active { transform: scale(1); filter: blur(0px); }
+
+    /* ==================== VIETNAMESE LINE-BREAK & TYPOGRAPHY HYGIENE ==================== */
+    h1, h2, h3,
+    .hero-title, .divider-title, .slide-title,
+    .card-title, .ttl, .agenda-name, .frontier-head {
+      text-wrap: balance;
+      word-break: normal;
+      overflow-wrap: break-word;
+    }
+    p, .slide-subtitle, .sub, .hero-desc, .divider-sub,
+    .card-text, .txt, .clean-list li, .pts li, .callout, .frontier-desc {
+      text-wrap: pretty;
+      word-break: normal;
+    }
+    .time-pill, .pill, .tag, .divider-pill, .tab-btn, .tbtn,
+    .win-tag, .winner-badge, .agenda-tag, .eco-pill {
+      white-space: nowrap;
+    }
+    code {
+      white-space: nowrap;
+    }
+    .code-box code, .callout code {
+      white-space: normal;
+    }
+  </style>
+</head>
+<body>
+  <div class="progress-track"><div class="progress-fill" id="pFill"></div></div>
+
+  <main class="stage" id="stage">
+
+    <!-- 01. COVER -->
+    <section class="slide dark active" data-title="Bìa: Giảm 80% việc lặp lại với AI Agent" data-duration="15"
+      data-notes="<p><strong>Mở đầu (2 phút):</strong> Chào mừng anh/chị đến với buổi thực chiến. Nhấn mạnh 1 mục tiêu duy nhất: <strong>Mỗi người mang về ít nhất 1 quy trình AI Agent chạy thật cho chính công việc của mình.</strong></p>">
+      <div class="split-dark">
+        <div>
+          <div class="kicker">✦ ĐÀO TẠO THỰC CHIẾN • GOOGLE ANTIGRAVITY</div>
+          <h1 class="big">Giảm <span>80%</span><br />việc lặp đi lặp lại<br />với AI&nbsp;Agent</h1>
+          <p class="sub" style="margin-top:20px;">Biến AI từ công cụ hỏi-đáp thành <strong>"Đồng nghiệp kỹ thuật số"</strong> tự động hóa trọn gói quy trình tại Tre Nghệ.</p>
+          <div class="tag-row">
+            <span class="tag">⏱ 4 giờ (240’)</span>
+            <span class="tag">🧭 8 chặng thực chiến</span>
+            <span class="tag">⚡ 90’ cầm tay chỉ việc</span>
+          </div>
+        </div>
+        <div class="art-glass">
+          <svg viewBox="0 0 260 260" fill="none">
+            <circle cx="130" cy="130" r="102" stroke="rgba(255,255,255,0.18)" stroke-width="1.5" stroke-dasharray="6 6"/>
+            <circle cx="130" cy="130" r="68" stroke="rgba(198,230,174,0.4)" stroke-width="2"/>
+            <circle cx="130" cy="130" r="38" fill="#689A4B" stroke="#ffffff" stroke-width="2.5"/>
+            <text x="130" y="136" text-anchor="middle" fill="#fff" font-family="JetBrains Mono, monospace" font-size="18" font-weight="900">-80%</text>
+            <circle cx="130" cy="28" r="12" fill="#C6E6AE"/><circle cx="222" cy="100" r="12" fill="#689A4B" stroke="#fff" stroke-width="2"/>
+            <circle cx="196" cy="206" r="12" fill="#ffffff"/><circle cx="64" cy="206" r="12" fill="#689A4B" stroke="#fff" stroke-width="2"/>
+            <circle cx="38" cy="100" r="12" fill="#C6E6AE"/>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02. AGENDA 8 CHẶNG -->
+    <section class="slide" data-title="Lộ trình 8 chặng (240 phút)" data-duration="15"
+      data-notes="<p><strong>Giới thiệu nhanh lộ trình 240 phút:</strong> 50% tư duy, demo &amp; cài đặt — 50% đặt đề bài &amp; thực hành 90 phút. Click trực tiếp vào từng thẻ để nhảy nhanh tới chặng tương ứng.</p>">
+      <div class="hd">
+        <div>
+          <div class="kicker">Lộ trình hôm nay • 240 Phút</div>
+          <h2 class="title">8 chặng thực chiến</h2>
+        </div>
+        <div class="pill">⏱ 4 giờ • Bấm để nhảy nhanh</div>
+      </div>
+      <div class="bd">
+        <div class="g4">
+          <div class="ag-card" onclick="go(2)"><div class="lbl">Chặng 01</div><div class="big-num">15’</div><div class="ttl">Cách làm việc mới với AI Agent</div></div>
+          <div class="ag-card" onclick="go(6)"><div class="lbl">Chặng 02</div><div class="big-num">15’</div><div class="ttl">Demo 01–02 nghiệp vụ thực tế</div></div>
+          <div class="ag-card" onclick="go(9)"><div class="lbl">Chặng 03</div><div class="big-num">30’</div><div class="ttl">Cài đặt Antigravity &amp; Login</div></div>
+          <div class="ag-card" onclick="go(14)"><div class="lbl">Chặng 04</div><div class="big-num">15’</div><div class="ttl">Định nghĩa dùng chung</div></div>
+          <div class="ag-card" onclick="go(18)"><div class="lbl">Chặng 05</div><div class="big-num">15’</div><div class="ttl">Quy tắc làm việc với AI</div></div>
+          <div class="ag-card" onclick="go(22)"><div class="lbl">Chặng 06</div><div class="big-num">30’</div><div class="ttl">Đặt đề bài riêng cho mỗi người</div></div>
+          <div class="ag-card star" onclick="go(25)"><div class="lbl">Chặng 07 ★</div><div class="big-num">90’</div><div class="ttl">Đồng hành thực hành &amp; Q&amp;A</div></div>
+          <div class="ag-card" onclick="go(27)"><div class="lbl">Chặng 08</div><div class="big-num">30’</div><div class="ttl">Tổng kết &amp; Kế hoạch 30 ngày</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03. PART 1 DIVIDER -->
+    <section class="slide dark" data-title="Chặng 1 (15’): Cách làm việc mới với AI Agent" data-duration="15"
+      data-notes="<p><strong>Chặng 1 (15 phút):</strong> Đặt câu hỏi phá băng: Ai đang mất hơn 2 giờ/tuần chỉ để copy-paste &amp; lặp lại các bảng biểu? Giới thiệu bức tranh Frontier Firm &amp; sự chuyển dịch từ Chatbot sang AI Agent.</p>">
+      <div class="split-dark">
+        <div>
+          <div class="num-huge">01</div>
+          <div class="kicker">⏱ 15 PHÚT • TƯ DUY MỚI</div>
+          <h2 class="title">Cách làm việc mới<br />với AI&nbsp;Agent</h2>
+          <p class="sub">Từ <strong>người tự gõ lệnh</strong> sang <strong>người dẫn dắt đội ngũ Agents</strong>.</p>
+        </div>
+        <div class="art-glass">
+          <svg viewBox="0 0 240 240" fill="none">
+            <rect x="20" y="148" width="50" height="66" rx="12" fill="rgba(255,255,255,0.14)"/>
+            <rect x="95" y="100" width="50" height="114" rx="12" fill="rgba(104,154,75,0.45)" stroke="#C6E6AE" stroke-width="2"/>
+            <rect x="170" y="40" width="50" height="174" rx="12" fill="#689A4B" stroke="#fff" stroke-width="2.5"/>
+            <path d="M45 130L120 78L195 24" stroke="#C6E6AE" stroke-width="3" stroke-dasharray="6 5"/>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04. FRONTIER FIRM -->
+    <section class="slide" data-title="Hành trình đến Frontier Firm (Công ty tiên phong)" data-duration="15"
+      data-notes="<p><strong>Diễn giải 3 giai đoạn Frontier Firm:</strong><br/>1. <strong>Giai đoạn 1:</strong> Mỗi người có 1 trợ lý AI (tìm email, tóm tắt họp, soạn nháp).<br/>2. <strong>Giai đoạn 2:</strong> Agents thành đồng nghiệp kỹ thuật số (Research, Data, HR, IT Support).<br/>3. <strong>Giai đoạn 3:</strong> Con người đặt hướng, Agents chạy trọn quy trình (Onboarding, Lead-to-Deal, Báo giá–Hóa đơn) &amp; con người duyệt chốt.</p>">
+      <div class="hd">
+        <div>
+          <div class="kicker">Chặng 01 • Công ty Tiên phong</div>
+          <h2 class="title">Hành trình đến Frontier Firm</h2>
+        </div>
+        <div class="pill">3 giai đoạn tiến hóa</div>
+      </div>
+      <div class="bd">
+        <div class="g3">
+          <div class="box">
+            <div class="lbl">Giai đoạn 1</div>
+            <div class="ttl">Con người + Trợ lý AI</div>
+            <div style="display:flex; gap:10px; align-items:center; margin:8px 0;">
+              <span class="ico">👤</span><strong style="color:var(--light-green); font-size:22px;">+</strong><span class="ico" style="background:#689A4B;color:#fff;border:none;">⬡</span>
+            </div>
+            <ul class="pts">
+              <li>Tìm kiếm tài liệu, viết email</li>
+              <li>Tóm tắt họp, phân tích Excel</li>
+              <li>Soạn đề xuất &amp; slide nhanh</li>
+            </ul>
+          </div>
+          <div class="box">
+            <div class="lbl">Giai đoạn 2</div>
+            <div class="ttl">Con người dẫn dắt Agents</div>
+            <div style="display:flex; gap:8px; align-items:center; margin:8px 0;">
+              <span class="ico">👤</span><strong style="color:var(--light-green);">→</strong>
+              <span class="ico" style="background:#4B7542;color:#fff;border:none;width:36px;height:36px;font-size:16px;">⬡</span>
+              <span class="ico" style="background:#4B7542;color:#fff;border:none;width:36px;height:36px;font-size:16px;">⬡</span>
+              <span class="ico" style="background:#4B7542;color:#fff;border:none;width:36px;height:36px;font-size:16px;">⬡</span>
+            </div>
+            <ul class="pts">
+              <li>Research &amp; Data Analysis Agent</li>
+              <li>HR Agent &amp; Survey Agent</li>
+              <li>IT Support Agent tạo ticket</li>
+            </ul>
+          </div>
+          <div class="box hero-green">
+            <div class="lbl">Giai đoạn 3 ★ Mục tiêu</div>
+            <div class="ttl">Con người dẫn dắt,<br />Agent vận hành</div>
+            <div style="display:flex; gap:8px; align-items:center; margin:8px 0;">
+              <span class="ico">👤</span><strong style="color:#C6E6AE;">⟹</strong>
+              <span class="ico" style="width:36px;height:36px;font-size:16px;">⬡</span>
+              <span class="ico" style="width:36px;height:36px;font-size:16px;">⬡</span>
+              <span class="ico" style="width:36px;height:36px;font-size:16px;">⬡</span>
+            </div>
+            <ul class="pts">
+              <li>Onboarding nhân sự &amp; đối tác</li>
+              <li>Vận hành bán hàng Lead-to-Deal</li>
+              <li>Báo giá → Duyệt → Hóa đơn</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05. 3 CẤP ĐỘ AI -->
+    <section class="slide" data-title="3 Cấp độ ứng dụng AI" data-duration="15"
+      data-notes="<p><strong>Điểm nhấn:</strong> Dùng Chatbot chỉ giảm 10–20% vì bạn vẫn tự copy-paste. Chỉ khi lên Cấp độ 3 — AI Agent chạy trên dữ liệu Local với Rules &amp; Skills — ta mới giảm được 70–80% việc lặp lại.</p>">
+      <div class="hd">
+        <div>
+          <div class="kicker">Chặng 01 • Nâng cấp năng suất</div>
+          <h2 class="title">3 cấp độ ứng dụng AI</h2>
+        </div>
+        <div class="pill">Từ 15% → 80%+</div>
+      </div>
+      <div class="bd">
+        <div class="g3">
+          <div class="box">
+            <div class="big-num">~15%</div>
+            <div class="ttl">1. Chatbot cơ bản</div>
+            <p class="txt">Hỏi-đáp từng câu. Tự copy-paste. Kết quả hên xui.</p>
+          </div>
+          <div class="box">
+            <div class="big-num">~35%</div>
+            <div class="ttl">2. Custom Projects</div>
+            <p class="txt">Có bộ nhớ dự án. Vẫn thủ công trên web, không thao tác thư mục.</p>
+          </div>
+          <div class="box hero-green">
+            <div class="big-num">80%+</div>
+            <div class="ttl">3. AI Agent (Antigravity)</div>
+            <p class="txt">Chạy End-to-End trên máy Local. Đóng gói <code>Rules</code> &amp; <code>Skills</code>. Bảo mật tuyệt đối.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 06. CHATBOT VS AI AGENT -->
+    <section class="slide" data-title="Chatbot vs. AI Agent" data-duration="15"
+      data-notes="<p><strong>Ẩn dụ dễ nhớ:</strong> Chatbot giống máy tính bỏ túi — bấm từng phép tính. AI Agent giống nhân sự Junior ngồi cạnh bàn — giao mục tiêu + thư mục tài liệu, bạn ấy tự làm rồi nộp bản hoàn chỉnh cho bạn duyệt.</p>">
+      <div class="hd">
+        <div>
+          <div class="kicker">Chặng 01 • Đổi vai trò</div>
+          <h2 class="title">Chatbot vs. AI Agent</h2>
+        </div>
+        <div class="pill">Hỏi-đáp vs. Điều phối</div>
+      </div>
+      <div class="bd">
+        <div class="g2">
+          <div class="box">
+            <div class="lbl">Cách cũ</div>
+            <div class="ttl">💬 Chatbot hỏi – đáp</div>
+            <ul class="pts" style="margin-top:10px;">
+              <li>Nhắc từng câu lẻ tẻ</li>
+              <li>Upload từng file, tự copy-paste</li>
+              <li>Chỉ sinh chữ, không chạy công cụ</li>
+              <li>Bạn làm tay 70% thời gian</li>
+            </ul>
+          </div>
+          <div class="box hero-green">
+            <div class="lbl">Cách mới ★</div>
+            <div class="ttl">🤖 AI Agent (Antigravity)</div>
+            <ul class="pts" style="margin-top:10px;">
+              <li>Giao mục tiêu → Tự lập <strong>Plan</strong></li>
+              <li>Đọc thẳng thư mục Local → Xuất file <code>Output/</code></li>
+              <li>Tự chạy Python, Excel, PDF, MCP, Browser</li>
+              <li>Bạn chỉ <strong>Duyệt Plan &amp; kiểm duyệt kết quả</strong></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 07. PART 2 DIVIDER: DEMO -->
+    <section class="slide dark" data-title="Chặng 2 (15’): Live Demo 01–02 nghiệp vụ" data-duration="15"
+      data-notes="<p><strong>Chặng 2 (15 phút):</strong> Chạy trực tiếp 2 nghiệp vụ thật của Tre Nghệ trên Antigravity: Demo 01 (Vận hành dữ liệu — Passport Vietravel) và Demo 02 (Sáng tạo kiến trúc — Video 3D House Tour).</p>">
+      <div class="split-dark">
+        <div>
+          <div class="num-huge">02</div>
+          <div class="kicker">⏱ 15 PHÚT • LIVE DEMO THỰC CHIẾN</div>
+          <h2 class="title">Demo 01–02<br />nghiệp vụ thực tế</h2>
+          <div class="tag-row">
+            <span class="tag">Demo 01: Passport Vietravel</span>
+            <span class="tag">Demo 02: Video 3D House Tour</span>
+          </div>
+        </div>
+        <div class="art-glass">
+          <svg viewBox="0 0 240 240" fill="none">
+            <rect x="20" y="34" width="110" height="76" rx="14" fill="rgba(255,255,255,0.12)" stroke="#C6E6AE" stroke-width="2"/>
+            <text x="75" y="78" text-anchor="middle" fill="#fff" font-family="JetBrains Mono, monospace" font-size="13" font-weight="800">PASSPORT</text>
+            <rect x="108" y="132" width="112" height="76" rx="14" fill="#689A4B" stroke="#fff" stroke-width="2"/>
+            <text x="164" y="176" text-anchor="middle" fill="#fff" font-family="JetBrains Mono, monospace" font-size="13" font-weight="800">3D TOUR</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- 08. DEMO 01: PASSPORT VIETRAVEL -->
+    <section class="slide" data-title="Demo 01: Nhập thông tin Passport Vietravel" data-duration="15"
+      data-notes="<p><strong>Kịch bản Demo 01 (7 phút):</strong> Chạy chuỗi 3 Skill: <code>trenghe-extract-passports</code> (đọc ảnh + MRZ → JSON) → <code>vietravel-china-excel</code> (bỏ dấu, YYYYMMDD, Nam=1/Nữ=2) → <code>vietravel-china-rename</code> (convert JPEG + đổi tên <code>STT. Số Hộ Chiếu.JPG</code>, file lệch giữ nguyên báo lỗi).</p>">
+      <div class="hd">
+        <div>
+          <div class="kicker">Chặng 02 • Live Demo 01</div>
+          <h2 class="title">Nhập thông tin Passport Vietravel</h2>
+        </div>
+        <div class="pill">🎬 3 Skills liên hoàn</div>
+      </div>
+      <div class="bd">
+        <div class="vstrip">
+          <svg viewBox="0 0 860 76" width="860" height="76" fill="none">
+            <rect x="4" y="8" width="180" height="60" rx="12" fill="#fff" stroke="#345635" stroke-width="2"/>
+            <text x="94" y="34" text-anchor="middle" fill="#1B2A1C" font-size="14" font-weight="800">40 ảnh Passport</text>
+            <text x="94" y="53" text-anchor="middle" fill="#5C6F5D" font-family="JetBrains Mono" font-size="11">Local + Mã MRZ</text>
+            <path d="M192 38H224M218 32L225 38L218 44" stroke="#689A4B" stroke-width="2.6" stroke-linecap="round"/>
+            <rect x="232" y="8" width="180" height="60" rx="12" fill="#EEF4EA" stroke="#689A4B" stroke-width="2"/>
+            <text x="322" y="34" text-anchor="middle" fill="#345635" font-size="14" font-weight="800">1. Extract JSON</text>
+            <text x="322" y="53" text-anchor="middle" fill="#5C6F5D" font-family="JetBrains Mono" font-size="11">Zero-Hallucination</text>
+            <path d="M420 38H452M446 32L453 38L446 44" stroke="#689A4B" stroke-width="2.6" stroke-linecap="round"/>
+            <rect x="460" y="8" width="180" height="60" rx="12" fill="#EEF4EA" stroke="#345635" stroke-width="2"/>
+            <text x="550" y="34" text-anchor="middle" fill="#345635" font-size="14" font-weight="800">2. Điền Excel</text>
+            <text x="550" y="53" text-anchor="middle" fill="#5C6F5D" font-family="JetBrains Mono" font-size="11">BỎ DẤU • YYYYMMDD</text>
+            <path d="M648 38H680M674 32L681 38L674 44" stroke="#689A4B" stroke-width="2.6" stroke-linecap="round"/>
+            <rect x="688" y="8" width="168" height="60" rx="12" fill="#345635"/>
+            <text x="772" y="34" text-anchor="middle" fill="#fff" font-size="14" font-weight="800">3. Đổi tên JPG</text>
+            <text x="772" y="53" text-anchor="middle" fill="#C6E6AE" font-family="JetBrains Mono" font-size="11">STT. Số HC.JPG</text>
+          </svg>
+        </div>
+        <div class="g2">
+          <div class="box rose">
+            <div class="big-num" style="color:var(--rose);">2 giờ</div>
+            <div class="ttl">Nhập tay trước đây</div>
+            <p class="txt">Gõ từng chữ số, bỏ dấu tay, dễ nhầm 1 ký tự gây sai hồ sơ visa.</p>
+          </div>
+          <div class="box hero-green">
+            <div class="big-num">3–5 phút</div>
+            <div class="ttl">Với Antigravity Agent</div>
+            <p class="txt">Chuẩn 100% mẫu Vietravel • Bảo mật Local • Tự cảnh báo file lệch.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 09. DEMO 02: 3D HOUSE TOUR -->
+    <section class="slide" data-title="Demo 02: Video 3D House Tour (Prompt Skills)" data-duration="15"
+      data-notes="<p><strong>Kịch bản Demo 02 (7 phút):</strong> Chạy <code>trenghe-keyframe-video-prompts</code> / <code>trenghe-batch-video-prompts</code> trên chuỗi ảnh phối cảnh 3D. Nhấn mạnh: AI xem trực tiếp từng cặp ảnh, khóa vật lý đóng/mở cửa 2 pha, cấm Match-Cut/xuyên kính, xuất kịch bản sẵn copy 1 chạm cho Kling 3.0 / Seedance 2.0 / Nano Banana Pro.</p>">
+      <div class="hd">
+        <div>
+          <div class="kicker">Chặng 02 • Live Demo 02</div>
+          <h2 class="title">Video 3D&nbsp;House&nbsp;Tour với Prompt&nbsp;Skills</h2>
+        </div>
+        <div class="pill">🎬 Prompt Engineering</div>
+      </div>
+      <div class="bd">
+        <div class="vstrip">
+          <svg viewBox="0 0 860 76" width="860" height="76" fill="none">
+            <rect x="4" y="8" width="175" height="60" rx="12" fill="#fff" stroke="#345635" stroke-width="2"/>
+            <text x="91" y="34" text-anchor="middle" fill="#1B2A1C" font-size="14" font-weight="800">First Frame 3D</text>
+            <text x="91" y="53" text-anchor="middle" fill="#5C6F5D" font-family="JetBrains Mono" font-size="11">Đọc trực tiếp ảnh</text>
+            <path d="M188 46C245 12 315 66 375 30" stroke="#B83B3B" stroke-width="3" stroke-dasharray="6 4"/>
+            <circle cx="375" cy="30" r="5" fill="#B83B3B"/>
+            <text x="282" y="20" text-anchor="middle" fill="#B83B3B" font-size="11.5" font-weight="800">Quỹ đạo Steadicam • Cửa 2 pha</text>
+            <rect x="388" y="8" width="175" height="60" rx="12" fill="#EEF4EA" stroke="#689A4B" stroke-width="2"/>
+            <text x="475" y="34" text-anchor="middle" fill="#345635" font-size="14" font-weight="800">End Frame 3D</text>
+            <text x="475" y="53" text-anchor="middle" fill="#5C6F5D" font-family="JetBrains Mono" font-size="11">NO Match-Cut</text>
+            <path d="M572 38H604M598 32L605 38L598 44" stroke="#689A4B" stroke-width="2.6" stroke-linecap="round"/>
+            <rect x="612" y="8" width="244" height="60" rx="12" fill="#345635"/>
+            <text x="734" y="34" text-anchor="middle" fill="#fff" font-size="14" font-weight="800">Kịch bản đa Model</text>
+            <text x="734" y="53" text-anchor="middle" fill="#C6E6AE" font-family="JetBrains Mono" font-size="11">Kling 3.0 • Seedance • Nano Banana</text>
+          </svg>
+        </div>
+        <div class="g3">
+          <div class="box"><div class="lbl">Chuẩn xác</div><div class="ttl">Zero Context Bloat</div><p class="txt">Không kể lể dài dòng, khóa 100% kiến trúc gốc.</p></div>
+          <div class="box"><div class="lbl">Chống lỗi AI</div><div class="ttl">Khóa vật lý cửa 2 pha</div><p class="txt">Cấm xuyên kính, cấm Match-Cut, chặn dị tật AI.</p></div>
+          <div class="box hero-green"><div class="lbl">Tốc độ</div><div class="ttl">5–10 phút / công trình</div><p class="txt">Tô đỏ hướng camera • Copy 1 chạm cho Editor.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10. PART 3 DIVIDER: INSTALL -->
+    <section class="slide dark" data-title="Chặng 3 (30’): Cài đặt Antigravity & Login" data-duration="30"
+      data-notes="<p><strong>Chặng 3 (30 phút):</strong> 5 phút so sánh hệ sinh thái AI &amp; bảng giá; 20 phút cài đặt + Login Google + thiết lập Sandbox; 5 phút rà soát 100% cả lớp sẵn sàng.</p>">
+      <div class="split-dark">
+        <div>
+          <div class="num-huge">03</div>
+          <div class="kicker">⏱ 30 PHÚT • THIẾT LẬP CÔNG CỤ</div>
+          <h2 class="title">Cài đặt Antigravity<br />&amp; Login Account</h2>
+          <div class="tag-row">
+            <span class="tag">So sánh hệ sinh thái &amp; giá</span>
+            <span class="tag">4 bước cài đặt</span>
+            <span class="tag">Khóa an toàn Sandbox</span>
+          </div>
+        </div>
+        <div class="art-glass">
+          <svg viewBox="0 0 240 240" fill="none">
+            <rect x="24" y="42" width="192" height="130" rx="16" fill="rgba(255,255,255,0.1)" stroke="#fff" stroke-width="2.2"/>
+            <rect x="64" y="106" width="112" height="36" rx="18" fill="#689A4B" stroke="#fff" stroke-width="2"/>
+            <text x="120" y="129" text-anchor="middle" fill="#fff" font-family="JetBrains Mono" font-size="13" font-weight="800">SIGN IN ✓</text>
+            <path d="M90 172L80 198H160L150 172" fill="rgba(255,255,255,0.18)"/>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- 11. AI ECOSYSTEM COMPARISON -->
+    <section class="slide" data-title="So sánh hệ sinh thái AI & chọn Antigravity" data-duration="30"
+      data-notes="<p><strong>Chốt lý do chọn Google AI + Antigravity:</strong> Giao diện trực quan cho mọi phòng ban phi kỹ thuật, có sẵn Skills/MCP/Browser/Sandbox, liên thông trọn bộ Google Drive/Sheets/Gmail.</p>">
+      <div class="hd">
+        <div>
+          <div class="kicker">Chặng 03 • Chọn đúng nền tảng</div>
+          <h2 class="title">So sánh hệ sinh thái AI Agent</h2>
+        </div>
+        <div class="pill">★ Antigravity + Google AI</div>
+      </div>
+      <div class="bd">
+        <div class="rows">
+          <div class="row hd-row"><div>Công ty</div><div>Thương hiệu</div><div>Model tối tân</div><div>Desktop App</div><div>Đặc điểm</div></div>
+          <div class="row"><div>Anthropic</div><div>Claude</div><div><code>Fable</code> • Opus</div><div>Claude Code</div><div class="txt">Mạnh code, thiên dòng lệnh</div></div>
+          <div class="row"><div>OpenAI</div><div>ChatGPT</div><div><code>Astra</code> • GPT</div><div>Codex</div><div class="txt">Phổ biến, công cụ cục bộ rời rạc</div></div>
+          <div class="row"><div>Microsoft</div><div>Copilot</div><div>Đa model</div><div>Visual Studio</div><div class="txt">Chuyên sâu cho lập trình viên</div></div>
+          <div class="row win">
+            <div><strong>Google AI</strong><br /><span class="win-tag">★ LỰA CHỌN TỐI ƯU</span></div>
+            <div style="font-size:18px;"><strong>Gemini</strong></div>
+            <div><code>Neon</code> • Pro / Flash</div>
+            <div style="font-size:18px;"><strong>Antigravity</strong></div>
+            <div>Trực quan mọi phòng ban • Skills/MCP/Sandbox • Đồng bộ Google</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 12. PRICING COMPARISON -->
+    <section class="slide" data-title="Bảng giá chi phí các gói Model AI" data-duration="30"
+      data-notes="<p><strong>Bài toán chi phí:</strong> Hôm nay dùng <strong>Free ($0)</strong> để thực hành ngay. Dùng hằng ngày gói <strong>Google AI Pro ($19.99/tháng ≈ 500k VNĐ)</strong> tối ưu nhất (ROI 15–30x), kết hợp 80% Flash + 20% Pro/Neon.</p>">
+      <div class="hd">
+        <div>
+          <div class="kicker">Chặng 03 • Chi phí &amp; ROI</div>
+          <h2 class="title">Bảng giá so sánh các gói AI</h2>
+        </div>
+        <div class="pill">💰 USD / tháng</div>
+      </div>
+      <div class="bd">
+        <div class="rows">
+          <div class="row hd-row"><div>Hệ sinh thái</div><div>Miễn phí</div><div>Chuyên nghiệp</div><div>Cường độ cao</div><div>Điểm đáng chú ý</div></div>
+          <div class="row"><div>Anthropic (Claude)</div><div>$0</div><div>$20 / tháng</div><div>$100 – $200</div><div class="txt">Max/Ultra mở khóa Fable + API</div></div>
+          <div class="row"><div>OpenAI (ChatGPT)</div><div>$0 – $8</div><div>$20 / tháng</div><div>$100 – $500</div><div class="txt">Codex nặng cần lên Pro $100+</div></div>
+          <div class="row win">
+            <div><strong>Google AI</strong><br /><span class="win-tag">★ TỐI ƯU GIÁ / HIỆU NĂNG</span></div>
+            <div><strong>$0 – $4.99</strong></div>
+            <div style="font-size:18px;"><strong>$19.99 / tháng</strong></div>
+            <div><strong>$99.99 – $199.99</strong></div>
+            <div>Antigravity + Neon/Pro/Flash + 1M Context + Cloud TB</div>
+          </div>
+        </div>
+        <div class="g2" style="margin-top:18px;">
+          <div class="box amber" style="border:2px solid var(--amber); padding:18px 22px; box-shadow:0 12px 28px -12px rgba(180,123,43,0.34);">
+            <div class="lbl" style="color:var(--amber);">💡 TIPS CHỌN MODEL • VIỆC MỚI &amp; KHÓ</div>
+            <div class="ttl" style="font-size:18px;">🚀 Chọn Model mạnh (<code>Pro / Neon</code>)</div>
+            <p class="txt">Luôn dùng cho <strong>tác vụ mới, xuyên phá, khó, chưa làm bao giờ</strong>.</p>
+          </div>
+          <div class="box" style="border:2px solid #689A4B; padding:18px 22px; background:var(--bg-soft);">
+            <div class="lbl">💡 TIPS CHỌN MODEL • VIỆC ĐÃ ỔN ĐỊNH</div>
+            <div class="ttl" style="font-size:18px;">⚡ Chọn Model nhẹ &amp; nhanh (<code>Flash</code>)</div>
+            <p class="txt">Dùng cho <strong>việc lặp đi lặp lại, đã làm nhiều lần, không phát sinh lỗi</strong>.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 13. 4 BƯỚC CÀI ĐẶT -->
+    <section class="slide" data-title="4 bước cài đặt & Login Antigravity" data-duration="30"
+      data-notes="<p><strong>Hướng dẫn từng bước trực tiếp:</strong> Đảm bảo chọn đúng chip Apple Silicon vs Windows; tuyệt đối không mở cả ổ C hay Desktop tổng — tạo riêng folder <code>ThucHanh_AI</code>.</p>">
+      <div class="hd">
+        <div>
+          <div class="kicker">Chặng 03 • Thực hành cài đặt</div>
+          <h2 class="title">4 bước cài đặt &amp; Login</h2>
+        </div>
+        <div class="pill">antigravity.google</div>
+      </div>
+      <div class="bd">
+        <div class="g4">
+          <div class="box"><div class="big-num">01</div><div class="ttl">Tải bộ cài</div><p class="txt">Vào <code>antigravity.google</code> chọn macOS hoặc Windows.</p></div>
+          <div class="box"><div class="big-num">02</div><div class="ttl">Cài ứng dụng</div><p class="txt">Kéo vào Applications (Mac) hoặc chạy <code>.exe</code> (Win).</p></div>
+          <div class="box"><div class="big-num">03</div><div class="ttl">Sign In Google</div><p class="txt">Đăng nhập tài khoản Google → Bấm <strong>Allow</strong>.</p></div>
+          <div class="box hero-green"><div class="big-num">04</div><div class="ttl">Mở Workspace</div><p class="txt">Tạo folder riêng <code>ThucHanh_AI</code> &amp; gõ lệnh test.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 14. GIAO DIỆN & 3 KHÓA AN TOÀN -->
+    <section class="slide" data-title="Giao diện Antigravity & 3 khóa an toàn" data-duration="30"
+      data-notes="<p><strong>Mở Settings cùng cả lớp:</strong> Chỉ 3 phím thao tác <code>@</code>, <code>/</code>, Kéo-Thả và kiểm tra bật đủ 3 khóa an toàn trước khi sang Chặng 4.</p>">
+      <div class="hd">
+        <div>
+          <div class="kicker">Chặng 03 • Làm chủ &amp; An toàn</div>
+          <h2 class="title">3 thao tác chính &amp; 3 khóa an toàn</h2>
+        </div>
+        <div class="pill">🛡 Sandbox First</div>
+      </div>
+      <div class="bd">
+        <div class="g2">
+          <div class="box">
+            <div class="lbl">Giao diện Chat Canvas</div>
+            <div class="ttl">3 thao tác dùng hằng ngày</div>
+            <ul class="pts" style="margin-top:8px;">
+              <li>Gõ <code>@</code> → Đính kèm file / thư mục</li>
+              <li>Gõ <code>/</code> → Gọi lệnh nhanh (<code>/plan</code>, <code>/learn</code>)</li>
+              <li><strong>Kéo &amp; Thả</strong> → Gửi trực tiếp ảnh / tài liệu</li>
+            </ul>
+          </div>
+          <div class="box rose">
+            <div class="lbl" style="color:var(--rose);">Bắt buộc trong Settings</div>
+            <div class="ttl" style="color:var(--rose);">🛡 3 khóa an toàn</div>
+            <ul class="pts" style="margin-top:8px;">
+              <li>Bật <strong>Terminal Sandbox</strong> cách ly lệnh</li>
+              <li>Đặt chế độ <strong>Request Review / Sandbox</strong></li>
+              <li>Chặn truy cập tự do ngoài thư mục dự án</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 15. PART 4 DIVIDER: DEFINITIONS -->
+    <section class="slide dark" data-title="Chặng 4 (15’): Định nghĩa dùng chung" data-duration="15"
+      data-notes="<p><strong>Chặng 4 (15 phút):</strong> Thống nhất ngôn ngữ chung bằng phép ẩn dụ đời thường: Skill, Global/Super Skill, RAG, <code>/grill-me</code>, <code>/learn</code>, Cơ thể Agent và 4 cổng đấu nối tay chân.</p>">
+      <div class="split-dark">
+        <div>
+          <div class="num-huge">04</div>
+          <div class="kicker">⏱ 15 PHÚT • NGÔN NGỮ CHUNG</div>
+          <h2 class="title">Định nghĩa dùng chung<br />trong AI&nbsp;Agent</h2>
+          <div class="tag-row">
+            <span class="tag">Skill • Global • Super</span>
+            <span class="tag">RAG &amp; Context</span>
+            <span class="tag">/grill-me • /learn</span>
+            <span class="tag">Cloud • MCP • API</span>
+          </div>
+        </div>
+        <div class="art-glass">
+          <svg viewBox="0 0 240 240" fill="none">
+            <rect x="24" y="34" width="84" height="58" rx="12" fill="rgba(255,255,255,0.12)" stroke="#C6E6AE" stroke-width="2"/><text x="66" y="68" text-anchor="middle" fill="#fff" font-family="JetBrains Mono" font-size="13" font-weight="800">SKILL</text>
+            <rect x="132" y="34" width="84" height="58" rx="12" fill="#689A4B" stroke="#fff" stroke-width="2"/><text x="174" y="68" text-anchor="middle" fill="#fff" font-family="JetBrains Mono" font-size="13" font-weight="800">RAG</text>
+            <rect x="24" y="128" width="84" height="58" rx="12" fill="#689A4B" stroke="#fff" stroke-width="2"/><text x="66" y="162" text-anchor="middle" fill="#fff" font-family="JetBrains Mono" font-size="13" font-weight="800">MCP</text>
+            <rect x="132" y="128" width="84" height="58" rx="12" fill="rgba(255,255,255,0.12)" stroke="#C6E6AE" stroke-width="2"/><text x="174" y="162" text-anchor="middle" fill="#fff" font-family="JetBrains Mono" font-size="12" font-weight="800">/learn</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- 16. 6 TỪ KHÓA NỀN TẢNG -->
+    <section class="slide" data-title="6 Từ khóa cốt lõi dùng chung" data-duration="15"
+      data-notes="<p><strong>Giải thích nhanh 1 câu / từ khóa:</strong> Workspace = Bàn làm việc riêng; RAG = Kho tài liệu nội bộ chống AI bịa; Skill = Sổ tay SOP; Workflow = Chuỗi bước có Checkpoint; Context Window = Trí nhớ ngắn hạn của 1 phiên chat.</p>">
+      <div class="hd">
+        <div>
+          <div class="kicker">Chặng 04 • Từ điển bỏ túi</div>
+          <h2 class="title">6 khái niệm nền tảng</h2>
+        </div>
+        <div class="pill">Nói cùng 1 ngôn ngữ</div>
+      </div>
+      <div class="bd">
+        <div class="g3">
+          <div class="box"><div class="ttl">📁 Workspace</div><p class="txt">Thư mục dự án Local độc lập — sạch ngữ cảnh &amp; bảo mật.</p></div>
+          <div class="box"><div class="ttl">🤖 AI Agent</div><p class="txt">"Nhân sự số" tự lập kế hoạch &amp; chạy trọn gói End-to-End.</p></div>
+          <div class="box"><div class="ttl">📚 RAG &amp; Rules</div><p class="txt">Kho tri thức &amp; nội quy nội bộ — mỏ neo chống AI ảo giác.</p></div>
+          <div class="box"><div class="ttl">📘 Skill (<code>SKILL.md</code>)</div><p class="txt">Sổ tay nghiệp vụ (SOP) đóng gói để chạy nhất quán 100 lần.</p></div>
+          <div class="box"><div class="ttl">🔀 Workflow</div><p class="txt">Luồng trình tự Input → Process → Checkpoint → Output.</p></div>
+          <div class="box"><div class="ttl">🧠 Context Window</div><p class="txt">Trí nhớ ngắn hạn phiên chat — chat dài phải nén hoặc mở mới.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 17. SKILL ECOSYSTEM & SLASH COMMANDS -->
+    <section class="slide" data-title="Phân cấp Skill & lệnh tắt /grill-me, /learn" data-duration="15"
+      data-notes="<p><strong>Nhấn mạnh:</strong> Global Skill tạo 1 lần dùng mọi dự án; Super Skill xâu chuỗi nhiều Skill con; <code>/grill-me</code> để AI hỏi phản biện chốt yêu cầu; <code>/learn</code> để AI nhớ mãi bài học vừa sửa.</p>">
+      <div class="hd">
+        <div>
+          <div class="kicker">Chặng 04 • Tăng tốc với Antigravity</div>
+          <h2 class="title">Phân cấp Skill &amp; bộ lệnh tắt (<code>/</code>)</h2>
+        </div>
+        <div class="pill">Skill • /grill-me • /learn</div>
+      </div>
+      <div class="bd">
+        <div class="g2">
+          <div class="box">
+            <div class="lbl">3 Cấp đóng gói kỹ năng</div>
+            <div class="ttl">🧩 Workspace → Global → Super Skill</div>
+            <ul class="pts" style="margin-top:8px;">
+              <li><strong>Workspace Skill:</strong> Dùng riêng cho 1 dự án (<code>.agents/skills/</code>)</li>
+              <li><strong>Global Skill:</strong> Tạo 1 lần, gọi mọi nơi trên máy</li>
+              <li><strong>Super Skill:</strong> "Nhạc trưởng" xâu chuỗi nhiều Skill từ A→Z</li>
+            </ul>
+          </div>
+          <div class="box hero-green">
+            <div class="lbl">Lệnh tắt quyền năng</div>
+            <div class="ttl">⚡ 4 lệnh <code>/</code> dùng hằng ngày</div>
+            <ul class="pts" style="margin-top:8px;">
+              <li><code>/grill-me</code> — AI hỏi ngược lại để chốt rõ đề bài</li>
+              <li><code>/learn</code> — Lưu bài học vừa sửa thành Rule/Skill</li>
+              <li><code>/plan</code> — Lập kế hoạch chờ duyệt trước khi chạy</li>
+              <li><code>/compact</code> — Nén gọn bộ nhớ khi chat dài</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 18. CLOUD, MCP, WEB SERVICES & 4 CÁCH ĐẤU NỐI -->
+    <section class="slide" data-title="Cloud, MCP, Web Services & 4 cách đấu nối tay chân" data-duration="15"
+      data-notes="<p><strong>Phép ẩn dụ cơ thể Agent:</strong> Agent = Bộ não, API = Cái miệng, MCP = Cánh tay nối dài (như ổ cắm USB-C). Trình bày 4 đường đấu nối từ Local → MCP → Web Services/API → Cloud &amp; Browser.</p>">
+      <div class="hd">
+        <div>
+          <div class="kicker">Chặng 04 • Kết nối thực tế</div>
+          <h2 class="title">4 cách đấu nối "tay chân" cho AI&nbsp;Agent</h2>
+        </div>
+        <div class="pill">Local • MCP • API • Cloud</div>
+      </div>
+      <div class="bd">
+        <div class="g4">
+          <div class="box"><div class="ico">💻</div><div class="ttl">1. Local Scripts</div><p class="txt">Chạy Python/CLI trực tiếp xử lý Excel, PDF, ảnh ngay trên máy.</p></div>
+          <div class="box hero-green"><div class="ico">🔌</div><div class="ttl">2. MCP (USB-C)</div><p class="txt">Cắm 1 chạm điều khiển Google Drive, Sheets, Lightroom, Premiere, CRM.</p></div>
+          <div class="box"><div class="ico">🌐</div><div class="ttl">3. Web Services</div><p class="txt">Gọi REST API / Webhook: Telegram Bot, Apps Script, Meta API.</p></div>
+          <div class="box"><div class="ico">☁️</div><div class="ttl">4. Cloud &amp; Browser</div><p class="txt">Đẩy web lên GitHub/Cloudflare/Streamlit &amp; tự bấm web nội bộ.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 19. PART 5 DIVIDER: RULES -->
+    <section class="slide dark" data-title="Chặng 5 (15’): Quy tắc làm việc với AI" data-duration="15"
+      data-notes="<p><strong>Chặng 5 (15 phút):</strong> Nhấn mạnh 3 trụ cột cốt tử: Vòng lặp PDCA (không nhảy cóc bước Plan), 3 Ranh giới đỏ Bảo mật (Human-in-the-loop) và Công thức giao việc CLEAR.</p>">
+      <div class="split-dark">
+        <div>
+          <div class="num-huge">05</div>
+          <div class="kicker">⏱ 15 PHÚT • KỶ LUẬT &amp; BẢO MẬT</div>
+          <h2 class="title">Quy tắc vàng<br />khi làm việc với AI</h2>
+          <div class="tag-row">
+            <span class="tag">PDCA (Plan trước)</span>
+            <span class="tag">3 Ranh giới đỏ</span>
+            <span class="tag">Khung CLEAR</span>
+          </div>
+        </div>
+        <div class="art-glass">
+          <svg viewBox="0 0 240 240" fill="none">
+            <path d="M120 26L194 56V118C194 166 162 200 120 218C78 200 46 166 46 118V56L120 26Z" fill="rgba(104,154,75,0.32)" stroke="#fff" stroke-width="2.5"/>
+            <path d="M94 120L112 138L148 98" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- 20. 5 NGUYÊN TẮC PDCA -->
+    <section class="slide" data-title="5 nguyên tắc vàng (PDCA)" data-duration="15"
+      data-notes="<p><strong>Sai lầm phổ biến nhất:</strong> Nhảy cóc bỏ qua bước Plan và chat quá nhiều việc trong 1 phiên. Nhắc lại câu thần chú: <em>Dùng Model Flash (Thực tập sinh) cho việc lặp — Model Pro/Neon (Trưởng phòng) cho việc khó!</em></p>">
+      <div class="hd">
+        <div>
+          <div class="kicker">Chặng 05 • Tư duy Người thiết kế</div>
+          <h2 class="title">5 nguyên tắc vận hành AI</h2>
+        </div>
+        <div class="pill">Plan → Do → Check → Act</div>
+      </div>
+      <div class="bd">
+        <div class="g5">
+          <div class="box"><div class="big-num">01</div><div class="ttl" style="font-size:18px;">Plan trước, Do sau</div><p class="txt">Luôn duyệt kế hoạch trước khi bấm chạy.</p></div>
+          <div class="box"><div class="big-num">02</div><div class="ttl" style="font-size:18px;">Nạp bằng file</div><p class="txt">Thả file mẫu &amp; <code>@file</code> thay vì gõ dài dòng.</p></div>
+          <div class="box"><div class="big-num">03</div><div class="ttl" style="font-size:18px;">1 chat = 1 việc</div><p class="txt">Đổi nhiệm vụ → Mở phiên chat mới.</p></div>
+          <div class="box"><div class="big-num">04</div><div class="ttl" style="font-size:18px;">Chia nhỏ bước</div><p class="txt">Đừng nhồi 10 việc vào 1 siêu câu lệnh.</p></div>
+          <div class="box hero-green"><div class="big-num">05</div><div class="ttl" style="font-size:18px;">AI-First Debug</div><p class="txt">Gặp lỗi → Copy nguyên lỗi cho AI tự sửa.</p></div>
+        </div>
+        <div class="box amber" style="margin-top:18px; border:2px solid var(--amber); padding:16px 22px; flex-direction:row; align-items:center; gap:14px; box-shadow:0 10px 24px -12px rgba(180,123,43,0.32);">
+          <span style="font-size:24px;">💡</span>
+          <div style="font-size:15.5px; line-height:1.5; color:var(--text);"><strong>TIPS CHỌN MODEL:</strong> Luôn chọn <strong>Model mạnh mẽ (<code>Pro / Neon</code>)</strong> cho tác vụ <strong>mới, xuyên phá, khó, chưa làm bao giờ</strong> — và chuyển sang <strong>Model nhẹ, nhanh (<code>Flash</code>)</strong> cho công việc <strong>lặp đi lặp lại, đã làm nhiều lần, không phát sinh lỗi</strong>.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 21. 3 RANH GIỚI ĐỎ BẢO MẬT -->
+    <section class="slide" data-title="3 ranh giới đỏ về bảo mật & kiểm soát" data-duration="15"
+      data-notes="<p><strong>Tuyệt đối nhấn mạnh:</strong> Bạn là Giám đốc điều phối chịu trách nhiệm 100%. Luôn có điểm dừng duyệt tay (Human-in-the-loop), dữ liệu tài chính/lương/khách hàng giữ Local, API Key cất trong <code>.env</code>.</p>">
+      <div class="hd">
+        <div>
+          <div class="kicker" style="color:var(--rose);">Chặng 05 • Cốt tử (Must-Remember)</div>
+          <h2 class="title">3 ranh giới đỏ bảo mật</h2>
+        </div>
+        <div class="pill">🛡 Human-in-the-loop</div>
+      </div>
+      <div class="bd">
+        <div class="g3">
+          <div class="box rose"><div class="ico">🛑</div><div class="ttl" style="color:var(--rose);">1. Bảo mật dữ liệu</div><p class="txt">Không đưa lợi nhuận, giá gốc, bảng lương, thông tin KH lên AI Public. Ưu tiên Local.</p></div>
+          <div class="box amber"><div class="ico">👁️</div><div class="ttl" style="color:var(--amber);">2. Con người duyệt chốt</div><p class="txt">Bạn chịu trách nhiệm 100%. Luôn có <strong>Checkpoint</strong> trước khi gửi khách hàng.</p></div>
+          <div class="box rose"><div class="ico">🔐</div><div class="ttl" style="color:var(--rose);">3. Khóa quyền &amp; Token</div><p class="txt">Bật Sandbox, không cấp Full Access. Giữ kín API Key trong <code>.env</code>.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 22. KHUNG GIAO VIỆC CLEAR -->
+    <section class="slide" data-title="Công thức giao việc chuẩn CLEAR" data-duration="15"
+      data-notes="<p><strong>Gợi ý học viên chụp lại slide này:</strong> Cứ viết đủ 5 dòng C-L-E-A-R là giảm ngay 50% thời gian sửa kết quả. Quan trọng nhất là chữ <strong>R (Restriction)</strong> — cấm AI tự bịa số liệu và buộc chờ duyệt Plan.</p>">
+      <div class="hd">
+        <div>
+          <div class="kicker">Chặng 05 • Công thức bỏ túi</div>
+          <h2 class="title">Giao việc chuẩn khung CLEAR</h2>
+        </div>
+        <div class="pill">C • L • E • A • R</div>
+      </div>
+      <div class="bd">
+        <div class="g5">
+          <div class="box"><div class="big-num">C</div><div class="ttl">Context</div><p class="txt">Vai trò chuyên gia + <code>@file</code> đính kèm.</p></div>
+          <div class="box"><div class="big-num">L</div><div class="ttl">Logic</div><p class="txt">Quy tắc tính toán, phân loại, lọc lỗi.</p></div>
+          <div class="box"><div class="big-num">E</div><div class="ttl">Expectation</div><p class="txt">Định dạng đầu ra (Excel / HTML / Email).</p></div>
+          <div class="box"><div class="big-num">A</div><div class="ttl">Action</div><p class="txt">Động từ mạnh, giao đúng 1 nhiệm vụ.</p></div>
+          <div class="box rose"><div class="big-num" style="color:var(--rose);">R</div><div class="ttl" style="color:var(--rose);">Restriction</div><p class="txt">Điều tuyệt đối cấm + Chờ duyệt Plan.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 23. PART 6 DIVIDER: DE BAI -->
+    <section class="slide dark" data-title="Chặng 6 (30’): Phân tích & Đặt đề bài riêng" data-duration="30"
+      data-notes="<p><strong>Chặng 6 (30 phút):</strong> 5 phút hướng dẫn mô hình OIPO; 10 phút bấm xem nhanh gợi ý 7 khối phòng ban Tre Nghệ; 15 phút mỗi học viên viết phiếu đề bài riêng <code>DE_BAI.md</code>.</p>">
+      <div class="split-dark">
+        <div>
+          <div class="num-huge">06</div>
+          <div class="kicker">⏱ 30 PHÚT • THIẾT KẾ ĐỀ BÀI</div>
+          <h2 class="title">Đặt ra đề bài riêng<br />cho mỗi người</h2>
+          <p class="sub">Chọn đúng <strong>1 việc lặp lại đang tốn ≥ 30 phút</strong> và đã có sẵn file mẫu trên máy.</p>
+        </div>
+        <div class="art-glass">
+          <svg viewBox="0 0 240 240" fill="none">
+            <circle cx="120" cy="120" r="82" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>
+            <circle cx="120" cy="120" r="52" stroke="#C6E6AE" stroke-width="2" stroke-dasharray="5 5"/>
+            <circle cx="120" cy="120" r="24" fill="#689A4B" stroke="#fff" stroke-width="2.5"/>
+            <text x="120" y="125" text-anchor="middle" fill="#fff" font-family="JetBrains Mono" font-size="13" font-weight="800">OIPO</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- 24. THƯ VIỆN 7 KHỐI PHÒNG BAN TRE NGHỆ -->
+    <section class="slide" data-title="Gợi ý đề bài OIPO cho 7 khối phòng ban" data-duration="30"
+      data-notes="<p><strong>Tương tác theo khối phòng ban:</strong> Bấm chuyển từng tab cho 7 khối: Kỹ thuật, Thi công, Kinh doanh &amp; Tư vấn, CSKH, Marketing, HCNS, Kế toán – Thủ quỹ.</p>">
+      <div class="hd">
+        <div>
+          <div class="kicker">Chặng 06 • Khung OIPO thực chiến</div>
+          <h2 class="title">Gợi ý đề bài 7 khối phòng ban</h2>
+        </div>
+        <div class="pill">Bấm chọn phòng ban</div>
+      </div>
+      <div class="bd">
+        <div class="tabs" id="deptTabs">
+          <button class="tbtn active" data-tab="tech">📐 Kỹ thuật</button>
+          <button class="tbtn" data-tab="const">🏗️ Thi công</button>
+          <button class="tbtn" data-tab="sales">💼 Kinh doanh &amp; Tư vấn</button>
+          <button class="tbtn" data-tab="cskh">🤝 CSKH</button>
+          <button class="tbtn" data-tab="mkt">📣 Marketing</button>
+          <button class="tbtn" data-tab="hr">👥 HCNS</button>
+          <button class="tbtn" data-tab="fin">💰 Kế toán – Thủ quỹ</button>
+        </div>
+
+        <div class="tpanel active" id="tab-tech"><div class="g4">
+          <div class="box"><div class="lbl">O • Mục tiêu</div><div class="ttl">Dò BOQ trong 5’</div></div>
+          <div class="box"><div class="lbl">I • Đầu vào</div><div class="ttl">Excel BOQ + Ghi chú CĐT</div></div>
+          <div class="box"><div class="lbl">P • Quy trình</div><div class="ttl">Quét lỗi → Phân bộ môn → Duyệt</div></div>
+          <div class="box hero-green"><div class="lbl">O • Đầu ra</div><div class="ttl">Checklist sửa bản vẽ &amp; Lỗi BOQ</div></div>
+        </div></div>
+
+        <div class="tpanel" id="tab-const"><div class="g4">
+          <div class="box"><div class="lbl">O • Mục tiêu</div><div class="ttl">Báo cáo tuần 5’</div></div>
+          <div class="box"><div class="lbl">I • Đầu vào</div><div class="ttl">Nhật ký ngày + Ảnh thi công</div></div>
+          <div class="box"><div class="lbl">P • Quy trình</div><div class="ttl" style="font-size:18px;">So tiến độ → Tách phát sinh → Duyệt</div></div>
+          <div class="box hero-green"><div class="lbl">O • Đầu ra</div><div class="ttl">Báo cáo CĐT + Đề xuất vật tư</div></div>
+        </div></div>
+
+        <div class="tpanel" id="tab-sales"><div class="g4">
+          <div class="box"><div class="lbl">O • Mục tiêu</div><div class="ttl">Lọc Lead &amp; Brief 5’</div></div>
+          <div class="box"><div class="lbl">I • Đầu vào</div><div class="ttl">Excel Lead + Ghi chú tư vấn</div></div>
+          <div class="box"><div class="lbl">P • Quy trình</div><div class="ttl">Làm sạch → Chấm điểm → Sale duyệt</div></div>
+          <div class="box hero-green"><div class="lbl">O • Đầu ra</div><div class="ttl">Lead phân tầng + Nháp Zalo/Email</div></div>
+        </div></div>
+
+        <div class="tpanel" id="tab-cskh"><div class="g4">
+          <div class="box"><div class="lbl">O • Mục tiêu</div><div class="ttl">0% sót bảo hành</div></div>
+          <div class="box"><div class="lbl">I • Đầu vào</div><div class="ttl">Phản hồi KH + Quy chế bảo hành</div></div>
+          <div class="box"><div class="lbl">P • Quy trình</div><div class="ttl">Phân khẩn cấp → Tính lịch → Duyệt</div></div>
+          <div class="box hero-green"><div class="lbl">O • Đầu ra</div><div class="ttl">Bảng theo dõi + Tin nhắn lịch hẹn</div></div>
+        </div></div>
+
+        <div class="tpanel" id="tab-mkt"><div class="g4">
+          <div class="box"><div class="lbl">O • Mục tiêu</div><div class="ttl">1 Hồ sơ → 4 Kênh</div></div>
+          <div class="box"><div class="lbl">I • Đầu vào</div><div class="ttl">Thông số công trình + SSOT</div></div>
+          <div class="box"><div class="lbl">P • Quy trình</div><div class="ttl">Chọn góc → Viết → Audit SSOT</div></div>
+          <div class="box hero-green"><div class="lbl">O • Đầu ra</div><div class="ttl" style="font-size:18px;">Web + FB + Zalo + Reels chuẩn Brand</div></div>
+        </div></div>
+
+        <div class="tpanel" id="tab-hr"><div class="g4">
+          <div class="box"><div class="lbl">O • Mục tiêu</div><div class="ttl">Lọc 50 CV trong 5’</div></div>
+          <div class="box"><div class="lbl">I • Đầu vào</div><div class="ttl">Folder CV + JD chấm điểm</div></div>
+          <div class="box"><div class="lbl">P • Quy trình</div><div class="ttl">Chấm điểm → Duyệt cận biên</div></div>
+          <div class="box hero-green"><div class="lbl">O • Đầu ra</div><div class="ttl">Bảng ứng viên + Thư mời/cảm ơn</div></div>
+        </div></div>
+
+        <div class="tpanel" id="tab-fin"><div class="g4">
+          <div class="box"><div class="lbl">O • Mục tiêu</div><div class="ttl">Rà chứng từ 0% lỗi</div></div>
+          <div class="box"><div class="lbl">I • Đầu vào</div><div class="ttl">Bảng thu–chi / Báo giá + Định mức</div></div>
+          <div class="box"><div class="lbl">P • Quy trình</div><div class="ttl">Quét sai/vượt mức → Tách Backlog</div></div>
+          <div class="box hero-green"><div class="lbl">O • Đầu ra</div><div class="ttl">Bảng đối chiếu + Nháp yêu cầu sửa</div></div>
+        </div></div>
+      </div>
+    </section>
+
+    <!-- 25. CHỐT ĐỀ BÀI 15 PHÚT -->
+    <section class="slide" data-title="Bài tập 15’: Viết đề bài cá nhân (DE_BAI.md)" data-duration="15"
+      data-notes="<p><strong>Bấm đồng hồ 15 phút:</strong> Yêu cầu mỗi học viên điền ngắn 5 ý vào <code>DE_BAI.md</code> (hoặc dùng ngay lệnh <code>/grill-me</code> để AI hỏi ngược lại giúp chốt đề bài!). Đi quanh lớp hỗ trợ thu gọn đề bài quá rộng.</p>">
+      <div class="hd">
+        <div>
+          <div class="kicker">Chặng 06 • Bài tập cá nhân (15’)</div>
+          <h2 class="title">Chốt đề bài trong 5 dòng</h2>
+        </div>
+        <div class="pill">✍️ Lưu vào DE_BAI.md</div>
+      </div>
+      <div class="bd">
+        <div class="g5">
+          <div class="box"><div class="big-num">1</div><div class="ttl" style="font-size:18px;">Tên việc lặp</div><p class="txt">Việc gì tốn thời gian nhất?</p></div>
+          <div class="box"><div class="big-num">2</div><div class="ttl" style="font-size:18px;">Mục tiêu (O)</div><p class="txt">Từ ___ phút → còn ___ phút.</p></div>
+          <div class="box"><div class="big-num">3</div><div class="ttl" style="font-size:18px;">Đầu vào (I)</div><p class="txt">File mẫu đã vào <code>Data/</code>?</p></div>
+          <div class="box"><div class="big-num">4</div><div class="ttl" style="font-size:18px;">Quy trình (P)</div><p class="txt">3–5 bước + Điểm duyệt tay.</p></div>
+          <div class="box hero-green"><div class="big-num">5</div><div class="ttl" style="font-size:18px;">Đầu ra &amp; cấm</div><p class="txt">Định dạng file + Điều cấm AI.</p></div>
+        </div>
+        <div class="box" style="margin-top:18px; flex-direction:row; align-items:center; justify-content:space-between; padding:18px 24px;">
+          <div class="ttl" style="font-size:17px;">💡 Bí ý tưởng? Mở Antigravity gõ ngay <code>/grill-me</code> để AI phỏng vấn giúp bạn chốt đề bài!</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 26. PART 7 DIVIDER: LAB 90 PHÚT -->
+    <section class="slide dark" data-title="Chặng 7 (90’): Đồng hành thực hành & Q&A" data-duration="90"
+      data-notes="<p><strong>Chặng 7 (90 phút — Trái tim buổi học):</strong> Bấm đồng hồ 90’! Giảng viên và trợ giảng đồng hành 1-1. Nhắc nhịp chuyển bước ở các mốc 15’, 35’, 70’.</p>">
+      <div class="split-dark">
+        <div>
+          <div class="num-huge">07</div>
+          <div class="kicker">⏱ 90 PHÚT • HANDS-ON LAB</div>
+          <h2 class="title">Đồng hành thực hành<br />&amp; giải đáp thắc mắc</h2>
+          <div class="tag-row">
+            <span class="tag">15’ Workspace</span>
+            <span class="tag">20’ CLEAR &amp; Plan</span>
+            <span class="tag">35’ Do – Check – Act</span>
+            <span class="tag">20’ Đóng gói Skill</span>
+          </div>
+        </div>
+        <div class="art-glass">
+          <svg viewBox="0 0 240 240" fill="none">
+            <circle cx="120" cy="120" r="84" stroke="rgba(255,255,255,0.18)" stroke-width="10"/>
+            <path d="M120 36A84 84 0 1 1 48 162" stroke="#8CC46A" stroke-width="10" stroke-linecap="round"/>
+            <text x="120" y="130" text-anchor="middle" fill="#fff" font-family="JetBrains Mono" font-size="42" font-weight="900">90’</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- 27. BẢN ĐỒ 90 PHÚT & 4 CÂU THẦN CHÚ -->
+    <section class="slide" data-title="Lộ trình 90 phút & 4 câu thần chú gỡ rối" data-duration="90"
+      data-notes="<p><strong>Chiếu slide này suốt 90 phút thực hành!</strong> Nhắc học viên khi gặp lỗi không tự đọc code — copy lỗi đưa lại cho AI. Khi chạy chuẩn xong thì dùng <code>/learn</code> hoặc yêu cầu đóng gói thành <code>SKILL.md</code>.</p>">
+      <div class="hd">
+        <div>
+          <div class="kicker">Chặng 07 • Thực chiến 90 phút</div>
+          <h2 class="title">4 bước thực hành &amp; cứu hộ nhanh</h2>
+        </div>
+        <div class="pill">⏱ 15’ • 20’ • 35’ • 20’</div>
+      </div>
+      <div class="bd">
+        <div class="g4" style="margin-bottom:20px;">
+          <div class="box"><div class="big-num">15’</div><div class="ttl">1. Workspace</div><p class="txt">Tạo <code>Data/</code>, <code>Output/</code>, thả file mẫu nhỏ.</p></div>
+          <div class="box"><div class="big-num">20’</div><div class="ttl">2. Plan (CLEAR)</div><p class="txt">Gõ lệnh CLEAR + <code>/plan</code> → Đọc &amp; duyệt.</p></div>
+          <div class="box"><div class="big-num">35’</div><div class="ttl">3. Do &amp; Check</div><p class="txt">Chạy thử → So kết quả → Sửa lỗi AI-First.</p></div>
+          <div class="box hero-green"><div class="big-num">20’</div><div class="ttl">4. Đóng gói Skill</div><p class="txt">Đóng gói <code>SKILL.md</code> / <code>/learn</code> → Test file mới.</p></div>
+        </div>
+        <div class="g4">
+          <div class="box white" style="padding:16px;"><div class="lbl">AI chạy lệch?</div><p class="txt"><em>"Dừng lại, lập Plan chờ tôi duyệt."</em></p></div>
+          <div class="box white" style="padding:16px;"><div class="lbl">Báo lỗi đỏ?</div><p class="txt">Copy lỗi: <em>"Phân tích &amp; tự sửa lỗi này."</em></p></div>
+          <div class="box white" style="padding:16px;"><div class="lbl">Chat quá dài?</div><p class="txt">Gõ <code>/compact</code> hoặc mở chat mới.</p></div>
+          <div class="box white" style="padding:16px;"><div class="lbl">Sai mẫu?</div><p class="txt">Kéo thả ảnh/file mẫu chuẩn vào chat.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 28. PART 8 DIVIDER & SHOWCASE -->
+    <section class="slide" data-title="Chặng 8 (30’): Showcase & 5 tư duy vàng" data-duration="30"
+      data-notes="<p><strong>Chặng 8 (30 phút):</strong> 12 phút mời 2–3 học viên chia sẻ màn hình thành quả (Trước mất bao lâu → Nay còn mấy phút); 8 phút chốt 5 tư duy vàng; 10 phút kế hoạch 30 ngày &amp; Q&amp;A.</p>">
+      <div class="hd">
+        <div>
+          <div class="kicker">Chặng 08 • Tổng kết (30’)</div>
+          <h2 class="title">Showcase &amp; 5 tư duy vàng</h2>
+        </div>
+        <div class="pill">🏆 5 điểm khắc ghi</div>
+      </div>
+      <div class="bd">
+        <div class="g5">
+          <div class="box"><div class="big-num">01</div><div class="ttl" style="font-size:18px;">Tư duy thiết kế</div><p class="txt">Luôn vẽ <strong>OIPO</strong> &amp; giao chuẩn <strong>CLEAR</strong>.</p></div>
+          <div class="box"><div class="big-num">02</div><div class="ttl" style="font-size:18px;">Plan trước</div><p class="txt">Không nhảy cóc bước duyệt kế hoạch.</p></div>
+          <div class="box"><div class="big-num">03</div><div class="ttl" style="font-size:18px;">Đóng gói Skill</div><p class="txt">Dạy 1 lần, chạy nhất quán 100 lần.</p></div>
+          <div class="box"><div class="big-num">04</div><div class="ttl" style="font-size:18px;">Người kiểm duyệt</div><p class="txt">Luôn giữ chốt <strong>Human-in-the-loop</strong>.</p></div>
+          <div class="box hero-green"><div class="big-num">05</div><div class="ttl" style="font-size:18px;">Bảo mật #1</div><p class="txt">Dữ liệu Local • Sandbox • Giữ kín Token.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 29. CLOSING: 48H - 7D - 30D -->
+    <section class="slide dark" data-title="Kế hoạch 48h – 7 ngày – 30 ngày & Kết thúc" data-duration="30"
+      data-notes="<p><strong>Chốt truyền cảm hứng:</strong> Quy tắc 48 giờ vàng — chạy thật lại bài toán hôm nay trong 48 giờ để không bị quên. Hẹn lịch check-in sau 7 ngày khoe thêm 2 Skill mới!</p>">
+      <div class="split-dark" style="grid-template-columns:1fr;">
+        <div>
+          <div class="kicker">✓ HÀNH ĐỘNG SAU BUỔI HỌC</div>
+          <h2 class="title" style="margin-bottom:28px;">Lộ trình 48 giờ → 30 ngày</h2>
+          <div class="g3" style="margin-bottom:28px;">
+            <div class="box" style="background:rgba(255,255,255,0.08); border-color:rgba(255,255,255,0.18);">
+              <div class="big-num" style="color:#C6E6AE;">48 giờ</div>
+              <div class="ttl" style="color:#fff;">Chạy thật 1 lần</div>
+              <p class="txt" style="color:#DCEAD6;">Áp dụng ngay bài toán vừa làm vào công việc thật.</p>
+            </div>
+            <div class="box" style="background:rgba(255,255,255,0.08); border-color:rgba(255,255,255,0.18);">
+              <div class="big-num" style="color:#C6E6AE;">7 ngày</div>
+              <div class="ttl" style="color:#fff;">Thêm 2 Skill mới</div>
+              <p class="txt" style="color:#DCEAD6;">Đóng gói thêm 2 tác vụ lặp lại tốn thời gian nhất.</p>
+            </div>
+            <div class="box" style="background:rgba(104,154,75,0.34); border-color:#C6E6AE;">
+              <div class="big-num" style="color:#fff;">30 ngày</div>
+              <div class="ttl" style="color:#fff;">Nhân bản cả team</div>
+              <p class="txt" style="color:#F2F8EF;">Chia sẻ Skill nội bộ → Xây dựng Phòng ban AI.</p>
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px; padding:18px 24px; border-radius:16px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.18);">
+            <div style="font-size:20px; font-weight:800;">"AI không thay thế bạn — Người biết điều phối AI Agent sẽ dẫn đầu!"</div>
+            <button onclick="go(0)" style="padding:10px 18px; border-radius:999px; border:none; background:#689A4B; color:#fff; font-family:var(--font-sans); font-weight:700; cursor:pointer;">↺ Về trang đầu</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Notes Drawer -->
+  <aside class="notes" id="notesBox">
+    <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; font-weight:800; color:#C6E6AE; letter-spacing:0.08em;">
+      <span>📝 GHI CHÚ GIẢNG VIÊN (PHÍM N)</span>
+      <button class="cbtn" style="height:24px;" onclick="toggleNotes()">✕</button>
+    </div>
+    <div id="notesText" style="font-size:13.5px; line-height:1.6;"></div>
+  </aside>
+
+  <!-- Overview -->
+  <div class="ov" id="ovBox">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h3 style="font-size:20px; font-weight:800;">Bản tinh gọn — 29 slides (Tre Nghệ)</h3>
+      <button class="cbtn" style="background:rgba(255,255,255,0.14);" onclick="toggleOv()">✕ Đóng</button>
+    </div>
+    <div class="ov-grid" id="ovGrid"></div>
+  </div>
+
+  <!-- Control Bar -->
+  <nav class="bar">
+    <button class="cbtn" onclick="prev()">◀</button>
+    <span class="cnt" id="cnt">01 / 29</span>
+    <button class="cbtn" onclick="next()">▶</button>
+    <div class="sep"></div>
+    <button class="cbtn" id="bOv" onclick="toggleOv()">☰ Mục lục</button>
+    <button class="cbtn" id="bNotes" onclick="toggleNotes()">📝 Ghi chú</button>
+    <div class="sep"></div>
+    <span class="tmr" id="tmr" onclick="toggleTmr()" ondblclick="resetTmr()" title="Click: Chạy/Dừng • Double-click: Đặt lại">⏱ 15:00</span>
+    <div class="sep"></div>
+    <button class="cbtn" id="btnFx" onclick="cycleFx()" title="Đổi hiệu ứng chuyển slide (M)">✦ 3D</button>
+    <button class="cbtn" onclick="document.body.classList.toggle('dark-mode')" title="Sáng/Tối (D)">☀/☾</button>
+    <button class="cbtn" onclick="toggleFS()" title="Toàn màn hình (F)">⛶</button>
+  </nav>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const total = slides.length;
+    let cur = 0, sec = 15 * 60, iv = null, run = false, lastMin = 15;
+
+    const pFill = document.getElementById('pFill');
+    const cnt = document.getElementById('cnt');
+    const notesBox = document.getElementById('notesBox');
+    const notesText = document.getElementById('notesText');
+    const ovBox = document.getElementById('ovBox');
+    const ovGrid = document.getElementById('ovGrid');
+    const tmr = document.getElementById('tmr');
+
+    const pad = n => String(n).padStart(2, '0');
+    function drawTmr() {
+      tmr.textContent = `⏱ ${pad(Math.floor(sec/60))}:${pad(sec%60)}`;
+      tmr.classList.toggle('run', run && sec > 0);
+    }
+    function toggleTmr() {
+      if (run) { clearInterval(iv); run = false; }
+      else {
+        if (sec === 0) sec = lastMin * 60;
+        run = true;
+        iv = setInterval(() => { if (sec > 0) { sec--; drawTmr(); } else { clearInterval(iv); run = false; drawTmr(); } }, 1000);
+      }
+      drawTmr();
+    }
+    function resetTmr() {
+      clearInterval(iv); run = false;
+      lastMin = parseInt(slides[cur].dataset.duration || '15', 10);
+      sec = lastMin * 60; drawTmr();
+    }
+    function sync() {
+      slides.forEach((s, i) => { s.classList.toggle('active', i === cur); s.classList.toggle('prev', i < cur); });
+      pFill.style.width = `${((cur + 1) / total) * 100}%`;
+      cnt.textContent = `${pad(cur + 1)} / ${pad(total)}`;
+      notesText.innerHTML = slides[cur].dataset.notes || '';
+      if (!run) {
+        const d = parseInt(slides[cur].dataset.duration || '15', 10);
+        if (d !== lastMin) { lastMin = d; sec = d * 60; drawTmr(); }
+      }
+      ovGrid.innerHTML = slides.map((s, i) =>
+        `<div class="ov-item ${i===cur?'cur':''}" onclick="go(${i})"><div style="font-family:var(--font-mono);font-size:11px;color:#C6E6AE;">SLIDE ${pad(i+1)} • ${s.dataset.duration}’</div><div style="font-size:13.5px;font-weight:700;margin-top:4px;">${s.dataset.title}</div></div>`
+      ).join('');
+    }
+    function go(i) { cur = Math.max(0, Math.min(total - 1, i)); sync(); if (ovBox.classList.contains('open')) toggleOv(); }
+    function next() { if (cur < total - 1) { cur++; sync(); } }
+    function prev() { if (cur > 0) { cur--; sync(); } }
+    function toggleNotes() { notesBox.classList.toggle('open'); document.getElementById('bNotes').classList.toggle('active', notesBox.classList.contains('open')); }
+    function toggleOv() { ovBox.classList.toggle('open'); document.getElementById('bOv').classList.toggle('active', ovBox.classList.contains('open')); }
+    function toggleFS() { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); }
+
+    document.querySelectorAll('#deptTabs .tbtn').forEach(b => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('#deptTabs .tbtn').forEach(x => x.classList.remove('active'));
+        document.querySelectorAll('.tpanel').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+        document.getElementById('tab-' + b.dataset.tab)?.classList.add('active');
+      });
+    });
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); next(); }
+      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prev(); }
+      else if (e.key === 'Home') go(0);
+      else if (e.key === 'End') go(total - 1);
+      else if (e.key === 'n' || e.key === 'N') toggleNotes();
+      else if (e.key === 'g' || e.key === 'G') toggleOv();
+      else if (e.key === 'f' || e.key === 'F') toggleFS();
+      else if (e.key === 'd' || e.key === 'D') document.body.classList.toggle('dark-mode');
+      else if (e.key === 't' || e.key === 'T') toggleTmr();
+      else if (e.key === 'Escape') { ovBox.classList.remove('open'); notesBox.classList.remove('open'); }
+    });
+
+    let tx = 0;
+    document.addEventListener('touchstart', e => tx = e.changedTouches[0].screenX, { passive: true });
+    document.addEventListener('touchend', e => { const d = e.changedTouches[0].screenX - tx; if (Math.abs(d) > 55) d < 0 ? next() : prev(); }, { passive: true });
+
+    const TRENGHE_LOGO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAA+gAAADlCAYAAADA1d2nAAAACXBIWXMAAC4jAAAuIwF4pT92AAAGoWlUWHRYTUw6Y29tLmFkb2JlLnhtcAAAAAAAPD94cGFja2V0IGJlZ2luPSLvu78iIGlkPSJXNU0wTXBDZWhpSHpyZVN6TlRjemtjOWQiPz4gPHg6eG1wbWV0YSB4bWxuczp4PSJhZG9iZTpuczptZXRhLyIgeDp4bXB0az0iQWRvYmUgWE1QIENvcmUgMTAuMC1jMDAwIDc5LmQwNGNjMTY5OCwgMjAyNS8wNy8wMi0xMjoxODoxMyAgICAgICAgIj4gPHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj4gPHJkZjpEZXNjcmlwdGlvbiByZGY6YWJvdXQ9IiIgeG1sbnM6eG1wPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvIiB4bWxuczpkYz0iaHR0cDovL3B1cmwub3JnL2RjL2VsZW1lbnRzLzEuMS8iIHhtbG5zOnBob3Rvc2hvcD0iaHR0cDovL25zLmFkb2JlLmNvbS9waG90b3Nob3AvMS4wLyIgeG1sbnM6eG1wTU09Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC9tbS8iIHhtbG5zOnN0RXZ0PSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvc1R5cGUvUmVzb3VyY2VFdmVudCMiIHhtcDpDcmVhdG9yVG9vbD0iQWRvYmUgUGhvdG9zaG9wIDI3LjAgKE1hY2ludG9zaCkiIHhtcDpDcmVhdGVEYXRlPSIyMDI1LTEwLTA2VDEwOjU4OjAwKzA3OjAwIiB4bXA6TW9kaWZ5RGF0ZT0iMjAyNi0wMy0wOVQwOTo1Mjo0MCswNzowMCIgeG1wOk1ldGFkYXRhRGF0ZT0iMjAyNi0wMy0wOVQwOTo1Mjo0MCswNzowMCIgZGM6Zm9ybWF0PSJpbWFnZS9wbmciIHBob3Rvc2hvcDpDb2xvck1vZGU9IjMiIHhtcE1NOkluc3RhbmNlSUQ9InhtcC5paWQ6YjNmMzFiNTktZjFlMy00ZTE2LTg5MGMtODM1MDNiN2M0MGRlIiB4bXBNTTpEb2N1bWVudElEPSJhZG9iZTpkb2NpZDpwaG90b3Nob3A6NWQzODYzMDYtNmJiNC0yMjQ0LTg3ZmItZDZjNTQ4MjI0NTJiIiB4bXBNTTpPcmlnaW5hbERvY3VtZW50SUQ9InhtcC5kaWQ6ZmFjNDM3MTItMzIzNC00MGU0LTlkYzctNDQ1ODU1N2JmZWM4Ij4gPHhtcE1NOkhpc3Rvcnk+IDxyZGY6U2VxPiA8cmRmOmxpIHN0RXZ0OmFjdGlvbj0iY3JlYXRlZCIgc3RFdnQ6aW5zdGFuY2VJRD0ieG1wLmlpZDpmYWM0MzcxMi0zMjM0LTQwZTQtOWRjNy00NDU4NTU3YmZlYzgiIHN0RXZ0OndoZW49IjIwMjUtMTAtMDZUMTA6NTg6MDArMDc6MDAiIHN0RXZ0OnNvZnR3YXJlQWdlbnQ9IkFkb2JlIFBob3Rvc2hvcCAyNy4wIChNYWNpbnRvc2gpIi8+IDxyZGY6bGkgc3RFdnQ6YWN0aW9uPSJzYXZlZCIgc3RFdnQ6aW5zdGFuY2VJRD0ieG1wLmlpZDoyYmM5YjE2Ny1iOThlLTQwNDAtYTkxMS0zNzNjODU2YWEwZjIiIHN0RXZ0OndoZW49IjIwMjUtMTEtMjRUMTA6Mzk6NDErMDc6MDAiIHN0RXZ0OnNvZnR3YXJlQWdlbnQ9IkFkb2JlIFBob3Rvc2hvcCAyNy4xIChNYWNpbnRvc2gpIiBzdEV2dDpjaGFuZ2VkPSIvIi8+IDxyZGY6bGkgc3RFdnQ6YWN0aW9uPSJzYXZlZCIgc3RFdnQ6aW5zdGFuY2VJRD0ieG1wLmlpZDpiM2YzMWI1OS1mMWUzLTRlMTYtODkwYy04MzUwM2I3YzQwZGUiIHN0RXZ0OndoZW49IjIwMjYtMDMtMDlUMDk6NTI6NDArMDc6MDAiIHN0RXZ0OnNvZnR3YXJlQWdlbnQ9IkFkb2JlIFBob3Rvc2hvcCAyNy4zIChNYWNpbnRvc2gpIiBzdEV2dDpjaGFuZ2VkPSIvIi8+IDwvcmRmOlNlcT4gPC94bXBNTTpIaXN0b3J5PiA8L3JkZjpEZXNjcmlwdGlvbj4gPC9yZGY6UkRGPiA8L3g6eG1wbWV0YT4gPD94cGFja2V0IGVuZD0iciI/PqZTcToAABoLSURBVHic7d0JtGVVeSfwfzEVgsgos4AMomjAIdGI3YoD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';
+    slides.forEach(s => {
+      const d = document.createElement('div');
+      d.className = 'slide-logo';
+      const img = document.createElement('img');
+      img.src = TRENGHE_LOGO;
+      img.alt = 'Tre Nghệ';
+      d.appendChild(img);
+      s.appendChild(d);
+    });
+    drawTmr(); sync();
+
+    slides.forEach((s) => {
+      if (!s.querySelector('.slide-author')) {
+        const a = document.createElement('div');
+        a.className = 'slide-author';
+        a.textContent = 'Giảng viên: Nguyễn Quốc Phong';
+        s.appendChild(a);
+      }
+    });
+
+    // Cycle Transition Modes: 3D Depth -> Zoom Morph -> Curtain Wipe (Key M)
+    const fxModes = [
+      { cls: '', label: '✦ 3D' },
+      { cls: 'fx-zoom', label: '◈ Zoom' },
+      { cls: 'fx-wipe', label: '▤ Wipe' }
+    ];
+    let fxIdx = 0;
+    function cycleFx() {
+      fxIdx = (fxIdx + 1) % fxModes.length;
+      document.body.classList.remove('fx-zoom', 'fx-wipe');
+      if (fxModes[fxIdx].cls) document.body.classList.add(fxModes[fxIdx].cls);
+      const btn = document.getElementById('btnFx');
+      if (btn) btn.textContent = fxModes[fxIdx].label;
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      if (e.key === 'm' || e.key === 'M') cycleFx();
+    });
+  </script>
+</body>
+</html>
