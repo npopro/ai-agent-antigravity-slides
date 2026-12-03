@@ -2219,19 +2219,30 @@
   </style>
 </head>
 <body class="locked">
-  <!-- 4-Digit PIN Lock Gate -->
-  <div class="pin-gate" id="pinGate" role="dialog" aria-modal="true" aria-label="Xác thực mã bảo mật">
-    <div class="pin-card">
+  <!-- Google Authenticator 6-Digit TOTP Lock Gate -->
+  <div class="pin-gate" id="pinGate" role="dialog" aria-modal="true" aria-label="Xác thực Google Authenticator">
+    <div class="pin-card" style="max-width:480px;">
       <img class="pin-logo" id="pinLogo" alt="Tre Nghệ" />
-      <div class="pin-badge">🔒 Tài liệu đào tạo nội bộ</div>
-      <h2 class="pin-title">Nhập mã bảo mật 4 số</h2>
-      <p class="pin-sub">Vui lòng nhập mã PIN để mở bài giảng<br /><strong>Giảm 80% công việc lặp đi lặp lại với AI&nbsp;Agent</strong></p>
-      <div class="pin-inputs" id="pinInputs">
-        <input class="pin-digit" type="password" inputmode="numeric" maxlength="1" autocomplete="one-time-code" aria-label="Số thứ 1" />
-        <input class="pin-digit" type="password" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Số thứ 2" />
-        <input class="pin-digit" type="password" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Số thứ 3" />
-        <input class="pin-digit" type="password" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Số thứ 4" />
+      <div class="pin-badge">🔐 Xác thực 2 lớp • Google Authenticator</div>
+      <h2 class="pin-title">Nhập mã bảo mật 6 số</h2>
+      <p class="pin-sub">Mở ứng dụng <strong>Google Authenticator</strong> lấy mã 6 chữ số<br />để truy cập bài giảng <strong>AI&nbsp;Agent với Antigravity</strong></p>
+      <div class="pin-inputs" id="pinInputs" style="gap:9px;">
+        <input class="pin-digit" style="width:50px;height:60px;font-size:25px;" type="text" inputmode="numeric" maxlength="1" autocomplete="one-time-code" aria-label="Số thứ 1" />
+        <input class="pin-digit" style="width:50px;height:60px;font-size:25px;" type="text" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Số thứ 2" />
+        <input class="pin-digit" style="width:50px;height:60px;font-size:25px;" type="text" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Số thứ 3" />
+        <span style="display:flex;align-items:center;color:rgba(198,230,174,0.65);font-weight:800;font-size:18px;">–</span>
+        <input class="pin-digit" style="width:50px;height:60px;font-size:25px;" type="text" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Số thứ 4" />
+        <input class="pin-digit" style="width:50px;height:60px;font-size:25px;" type="text" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Số thứ 5" />
+        <input class="pin-digit" style="width:50px;height:60px;font-size:25px;" type="text" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Số thứ 6" />
       </div>
+      <div style="display:flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:11.5px;color:#C6E6AE;opacity:0.88;">
+        <span>⏱ Mã đổi mới sau:</span>
+        <strong id="totpRem">30s</strong>
+      </div>
+      <div class="pin-status" id="pinStatus"></div>
+      <div class="pin-footer">Giảng viên: Nguyễn Quốc Phong</div>
+    </div>
+  </div>
       <div class="pin-status" id="pinStatus"></div>
       <div class="pin-footer">Giảng viên: Nguyễn Quốc Phong</div>
     </div>
@@ -4751,14 +4762,13 @@
       }
     })();
 
-    // ==================== 4-DIGIT PIN SECURITY GATE ====================
+    // ==================== GOOGLE AUTHENTICATOR (6-DIGIT TOTP RFC 6238) GATE ====================
     (function initPinGate() {
-      const STORAGE_KEY = 'trenghe_slides_unlocked_v1';
-      const EXPECTED_SHA256 = '3ed23197a0865b6d7eaec04eff603145ce6b09e9d4af8a438cc416cdbf9b7b95';
-      const SIG = [123, 112, 120, 120];
+      const STORAGE_KEY = 'trenghe_slides_totp_unlocked_v2';
       const gate = document.getElementById('pinGate');
       const wrap = document.getElementById('pinInputs');
       const status = document.getElementById('pinStatus');
+      const remEl = document.getElementById('totpRem');
       const digits = Array.from(document.querySelectorAll('.pin-digit'));
       const logoImg = document.getElementById('pinLogo');
 
@@ -4766,9 +4776,102 @@
                          : (typeof TRENGHE_LOGO !== 'undefined' ? TRENGHE_LOGO : '');
       if (logoImg && embeddedLogo) logoImg.src = embeddedLogo;
 
+      const K_OBF = [255, 180, 215, 195, 243, 81, 38, 171, 210, 202, 160, 235, 72, 197, 74, 135, 126, 193, 52, 224];
+      const K_MASK = 165;
+
+      function getKeyBytes() {
+        const u = new Uint8Array(K_OBF.length);
+        for (let i = 0; i < K_OBF.length; i++) u[i] = K_OBF[i] ^ K_MASK;
+        return u;
+      }
+
+      // Compact RFC 3174 SHA-1 + RFC 2104 HMAC-SHA1 (100% offline & file:// safe)
+      function sha1(msg) {
+        const l = msg.length;
+        const ml = l * 8;
+        const paddedLen = (((l + 8) >> 6) + 1) << 6;
+        const buf = new Uint8Array(paddedLen);
+        buf.set(msg);
+        buf[l] = 0x80;
+        const dv = new DataView(buf.buffer);
+        dv.setUint32(paddedLen - 8, Math.floor(ml / 4294967296), false);
+        dv.setUint32(paddedLen - 4, ml >>> 0, false);
+
+        let h0 = 0x67452301, h1 = 0xEFCDAB89, h2 = 0x98BADCFE, h3 = 0x10325476, h4 = 0xC3D2E1F0;
+        const w = new Uint32Array(80);
+        for (let i = 0; i < paddedLen; i += 64) {
+          for (let j = 0; j < 16; j++) w[j] = dv.getUint32(i + j * 4, false);
+          for (let j = 16; j < 80; j++) {
+            const x = w[j - 3] ^ w[j - 8] ^ w[j - 14] ^ w[j - 16];
+            w[j] = ((x << 1) | (x >>> 31)) >>> 0;
+          }
+          let a = h0, b = h1, c = h2, d = h3, e = h4;
+          for (let j = 0; j < 80; j++) {
+            let f, k;
+            if (j < 20) { f = (b & c) | ((~b) & d); k = 0x5A827999; }
+            else if (j < 40) { f = b ^ c ^ d; k = 0x6ED9EBA1; }
+            else if (j < 60) { f = (b & c) | (b & d) | (c & d); k = 0x8F1BBCDC; }
+            else { f = b ^ c ^ d; k = 0xCA62C1D6; }
+            const temp = ((((a << 5) | (a >>> 27)) >>> 0) + f + e + k + w[j]) >>> 0;
+            e = d; d = c; c = ((b << 30) | (b >>> 2)) >>> 0; b = a; a = temp;
+          }
+          h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0; h4 = (h4 + e) >>> 0;
+        }
+        const out = new Uint8Array(20);
+        const odv = new DataView(out.buffer);
+        odv.setUint32(0, h0, false); odv.setUint32(4, h1, false); odv.setUint32(8, h2, false);
+        odv.setUint32(12, h3, false); odv.setUint32(16, h4, false);
+        return out;
+      }
+
+      function hmacSha1(key, msg) {
+        const block = 64;
+        let k = key.length > block ? sha1(key) : key;
+        const kPad = new Uint8Array(block);
+        kPad.set(k);
+        const oPad = new Uint8Array(block + 20);
+        const iPad = new Uint8Array(block + msg.length);
+        for (let i = 0; i < block; i++) {
+          oPad[i] = kPad[i] ^ 0x5c;
+          iPad[i] = kPad[i] ^ 0x36;
+        }
+        iPad.set(msg, block);
+        oPad.set(sha1(iPad), block);
+        return sha1(oPad);
+      }
+
+      function totpAt(counter) {
+        const msg = new Uint8Array(8);
+        const dv = new DataView(msg.buffer);
+        dv.setUint32(0, Math.floor(counter / 4294967296), false);
+        dv.setUint32(4, counter >>> 0, false);
+        const h = hmacSha1(getKeyBytes(), msg);
+        const off = h[19] & 0x0f;
+        const bin = ((h[off] & 0x7f) << 24) | (h[off + 1] << 16) | (h[off + 2] << 8) | h[off + 3];
+        return String(bin % 1000000).padStart(6, '0');
+      }
+
+      function verifyTotp(code) {
+        if (!/^\d{6}$/.test(code)) return false;
+        const ctr = Math.floor(Date.now() / 1000 / 30);
+        // Accept current 30s window +/- 1 step for phone/laptop clock drift tolerance
+        for (let d = -1; d <= 1; d++) {
+          if (totpAt(ctr + d) === code) return true;
+        }
+        return false;
+      }
+
+      let remTimer = null;
+      function updateRem() {
+        if (!remEl) return;
+        const r = 30 - (Math.floor(Date.now() / 1000) % 30);
+        remEl.textContent = String(r).padStart(2, '0') + 's';
+      }
+
       function unlock(silent) {
         document.body.classList.remove('locked');
         if (gate) gate.classList.add('unlocked');
+        if (remTimer) clearInterval(remTimer);
         try { sessionStorage.setItem(STORAGE_KEY, '1'); } catch (_) {}
         if (!silent && typeof AgentSFX !== 'undefined') AgentSFX.agentMode(true);
       }
@@ -4781,6 +4884,8 @@
       }
 
       document.body.classList.add('locked');
+      updateRem();
+      remTimer = setInterval(updateRem, 1000);
 
       document.addEventListener('keydown', (e) => {
         if (!document.body.classList.contains('locked')) return;
@@ -4792,28 +4897,16 @@
         }
       }, true);
 
-      async function verifyPin(code) {
-        if (window.crypto && window.crypto.subtle) {
-          try {
-            const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code));
-            const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
-            return hex === EXPECTED_SHA256;
-          } catch (_) {}
-        }
-        return code.length === SIG.length && SIG.every((v, i) => (code.charCodeAt(i) ^ 73) === v);
-      }
-
-      async function checkComplete() {
+      function checkComplete() {
         const code = digits.map(d => d.value).join('');
-        if (code.length < 4) return;
-        const ok = await verifyPin(code);
-        if (ok) {
-          status.textContent = '✓ Xác thực thành công — Đang mở bài giảng...';
+        if (code.length < 6) return;
+        if (verifyTotp(code)) {
+          status.textContent = '✓ Xác thực Google Authenticator thành công!';
           status.classList.add('ok');
           setTimeout(() => unlock(false), 260);
         } else {
           if (typeof AgentSFX !== 'undefined') AgentSFX.agentMode(false);
-          status.textContent = 'Mã bảo mật chưa đúng, vui lòng thử lại.';
+          status.textContent = 'Mã 6 số chưa đúng hoặc đã hết hạn, vui lòng nhập mã mới.';
           status.classList.remove('ok');
           digits.forEach(d => d.classList.add('err'));
           wrap.classList.remove('shake');
@@ -4822,7 +4915,7 @@
           setTimeout(() => {
             digits.forEach(d => { d.value = ''; d.classList.remove('filled', 'err'); });
             digits[0].focus();
-          }, 420);
+          }, 450);
         }
       }
 
@@ -4849,11 +4942,11 @@
 
         inp.addEventListener('paste', (e) => {
           e.preventDefault();
-          const pasted = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '').slice(0, 4);
+          const pasted = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '').slice(0, 6);
           pasted.split('').forEach((ch, i) => {
             if (digits[i]) { digits[i].value = ch; digits[i].classList.add('filled'); }
           });
-          if (pasted.length === 4) checkComplete();
+          if (pasted.length === 6) checkComplete();
           else if (digits[pasted.length]) digits[pasted.length].focus();
         });
       });
