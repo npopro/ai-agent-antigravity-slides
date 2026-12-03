@@ -1864,11 +1864,16 @@
       .slide *, .slide *::after { animation: none !important; }
     }
 
-    /* ==================== INTERACTIVE MOUSE EFFECTS (SPOTLIGHT, PARALLAX, LASER) ==================== */
-    /* 1. Cursor-tracking Spotlight + Micro-elevation on Cards */
+    /* ==================== INTERACTIVE MOUSE EFFECTS (3D TILT, FOCUS DIM, LASER, THEATER SPOTLIGHT) ==================== */
+    /* 1. 3D Magnetic Tilt + Crisp Border + Sweeping Diagonal Sheen */
     .card, .box, .ag-card, .agenda-item, .flow-box, .frontier-col, .eco-row, .row:not(.hd-row) {
       position: relative;
       overflow: hidden;
+      transform-style: flat;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.26s ease,
+                  border-color 0.22s ease,
+                  opacity 0.28s ease !important;
     }
     .card::after, .box::after, .ag-card::after, .agenda-item::after,
     .flow-box::after, .frontier-col::after, .eco-row::after, .row:not(.hd-row)::after {
@@ -1877,27 +1882,19 @@
       inset: 0;
       border-radius: inherit;
       pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.32s ease;
-      background: radial-gradient(
-        260px circle at var(--mx, 50%) var(--my, 50%),
-        rgba(104, 154, 75, 0.16),
-        transparent 70%
-      );
-      z-index: 1;
+      background: linear-gradient(115deg, transparent 22%, rgba(255, 255, 255, 0.42) 48%, transparent 74%);
+      transform: translateX(-130%);
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 3;
     }
     .box.hero-green::after, .ag-card.star::after, .agenda-item.highlight::after,
     .eco-row.eco-winner::after, .row.win::after,
-    .slide.dark .box::after, .slide.slide-dark .hero-metric::after {
-      background: radial-gradient(
-        280px circle at var(--mx, 50%) var(--my, 50%),
-        rgba(255, 255, 255, 0.22),
-        transparent 70%
-      );
+    .slide.dark .box::after {
+      background: linear-gradient(115deg, transparent 22%, rgba(255, 255, 255, 0.24) 48%, transparent 74%);
     }
     .card:hover::after, .box:hover::after, .ag-card:hover::after, .agenda-item:hover::after,
     .flow-box:hover::after, .frontier-col:hover::after, .eco-row:hover::after, .row:not(.hd-row):hover::after {
-      opacity: 1;
+      transform: translateX(130%);
     }
     .card > *, .box > *, .ag-card > *, .agenda-item > *,
     .flow-box > *, .frontier-col > *, .eco-row > *, .row:not(.hd-row) > * {
@@ -1905,13 +1902,28 @@
       z-index: 2;
     }
 
-    /* Subtle tactile lift on hover */
-    .box, .flow-box, .frontier-col, .card {
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.25s ease;
+    /* Stage Focus Dimming: sibling cards step back when one card is hovered! */
+    .g2:has(> :hover) > :not(:hover),
+    .g3:has(> :hover) > :not(:hover),
+    .g4:has(> :hover) > :not(:hover),
+    .g5:has(> :hover) > :not(:hover),
+    .grid-2:has(> :hover) > :not(:hover),
+    .grid-3:has(> :hover) > :not(:hover),
+    .grid-4:has(> :hover) > :not(:hover),
+    .grid-5:has(> :hover) > :not(:hover),
+    .agenda-grid:has(> :hover) > :not(:hover),
+    .flow-row:has(> :hover) > :not(:hover),
+    .frontier-grid:has(> :hover) > :not(:hover) {
+      opacity: 0.62;
+      transform: scale(0.985);
     }
-    .box:hover, .flow-box:hover, .frontier-col:hover {
-      transform: translateY(-3px);
-      border-color: rgba(104, 154, 75, 0.65);
+
+    /* Hovered card pops clearly forward */
+    .card.tilting, .box.tilting, .ag-card.tilting, .agenda-item.tilting,
+    .flow-box.tilting, .frontier-col.tilting, .eco-row.tilting, .row.tilting {
+      border-color: #689A4B !important;
+      box-shadow: 0 22px 44px -14px rgba(52, 86, 53, 0.34), 0 0 0 2px rgba(104, 154, 75, 0.35) !important;
+      z-index: 15;
     }
 
     /* 2. Presenter Laser Pointer Mode (Toggle with Key L) */
@@ -1938,7 +1950,7 @@
       width: 44px; height: 44px;
       margin: -22px 0 0 -22px;
       border-radius: 50%;
-      border: 2px solid rgba(104, 154, 75, 0.72);
+      border: 2px solid rgba(104, 154, 75, 0.78);
       background: radial-gradient(circle, rgba(104, 154, 75, 0.14), transparent 70%);
       pointer-events: none;
       z-index: 9998;
@@ -1965,8 +1977,27 @@
       100% { transform: scale(3.4); opacity: 0; }
     }
 
+    /* 3. Theater Spotlight Mask Mode (Toggle with Key H) — dims entire screen except cursor beam! */
+    .theater-mask {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 55;
+      opacity: 0;
+      transition: opacity 0.28s ease;
+      background: radial-gradient(
+        circle 165px at var(--sx, 50vw) var(--sy, 50vh),
+        transparent 0%,
+        transparent 72%,
+        rgba(14, 28, 15, 0.64) 100%
+      );
+    }
+    body.spot-on .theater-mask {
+      opacity: 1;
+    }
+
     @media (hover: none), (prefers-reduced-motion: reduce), print {
-      .laser-dot, .laser-ring, .laser-ripple { display: none !important; }
+      .laser-dot, .laser-ring, .laser-ripple, .theater-mask { display: none !important; }
       .card::after, .box::after, .ag-card::after, .agenda-item::after,
       .flow-box::after, .frontier-col::after, .eco-row::after, .row::after { display: none !important; }
     }
@@ -3924,6 +3955,7 @@
       <div class="ctrl-sep"></div>
       <span class="timer-display" id="timerDisplay" onclick="toggleTimer()" ondblclick="resetTimer()" title="Click: Bắt đầu/Tạm dừng • Double-click: Đặt lại theo chặng hiện tại">⏱ 30:00</span>
       <div class="ctrl-sep"></div>
+      <button class="ctrl-btn" id="btnSpot" onclick="toggleSpot()" title="Đèn soi sân khấu theo chuột (H)">◉ Soi</button>
       <button class="ctrl-btn" id="btnLaser" onclick="toggleLaser()" title="Bật/tắt bút Laser trình chiếu (L)">◎ Laser</button>
       <button class="ctrl-btn" id="btnFx" onclick="cycleFx()" title="Đổi hiệu ứng chuyển slide (M)">✦ 3D</button>
       <button class="ctrl-btn" id="btnTheme" onclick="toggleTheme()" title="Chế độ Sáng / Tối (D)">☀/☾</button>
@@ -4167,42 +4199,66 @@
       if (e.key === 'm' || e.key === 'M') cycleFx();
     });
 
-    // ==================== INTERACTIVE MOUSE ENGINE (SPOTLIGHT, PARALLAX & LASER) ====================
+    // ==================== INTERACTIVE MOUSE ENGINE (3D TILT, FOCUS DIM, LASER & THEATER SPOTLIGHT) ====================
     (function initMouseFX() {
       if (window.matchMedia('(hover: none)').matches) return;
 
-      // Create Laser elements
       const dot = document.createElement('div');
       dot.className = 'laser-dot';
       const ring = document.createElement('div');
       ring.className = 'laser-ring';
+      const mask = document.createElement('div');
+      mask.className = 'theater-mask';
+      document.body.appendChild(mask);
       document.body.appendChild(ring);
       document.body.appendChild(dot);
 
       let mx = window.innerWidth / 2, my = window.innerHeight / 2;
       let rx = mx, ry = my;
       let px = 0, py = 0, curPx = 0, curPy = 0;
+      let activeCard = null;
 
-      // 1. Card Spotlight Tracking
+      // 1. 3D Magnetic Tilt on Hovering Any Card
       const cardSel = '.card, .box, .ag-card, .agenda-item, .flow-box, .frontier-col, .eco-row, .row:not(.hd-row)';
       document.addEventListener('mousemove', (e) => {
         mx = e.clientX;
         my = e.clientY;
-
-        // Normalized -1..1 for gentle parallax
         px = (mx / window.innerWidth - 0.5) * 2;
         py = (my / window.innerHeight - 0.5) * 2;
 
-        // Update Spotlight position on hovered card
+        // Theater spotlight coordinates
+        if (document.body.classList.contains('spot-on')) {
+          mask.style.setProperty('--sx', mx + 'px');
+          mask.style.setProperty('--sy', my + 'px');
+        }
+
         const card = e.target.closest(cardSel);
+        if (activeCard && activeCard !== card) {
+          activeCard.style.transform = '';
+          activeCard.classList.remove('tilting');
+          activeCard = null;
+        }
         if (card) {
+          activeCard = card;
+          card.classList.add('tilting');
           const rect = card.getBoundingClientRect();
-          card.style.setProperty('--mx', (e.clientX - rect.left) + 'px');
-          card.style.setProperty('--my', (e.clientY - rect.top) + 'px');
+          const x = (e.clientX - rect.left) / rect.width - 0.5;
+          const y = (e.clientY - rect.top) / rect.height - 0.5;
+          const tiltX = (-y * 7).toFixed(2);
+          const tiltY = (x * 7).toFixed(2);
+          card.style.transform = `perspective(900px) rotateX(${tiltX}deg) rotateY(${tiltY}deg) translateY(-5px) scale(1.022)`;
         }
       }, { passive: true });
 
-      // 2. Smooth 60fps loop for Laser trailing ring + subtle Dark Art Parallax
+      document.addEventListener('mouseleave', () => {
+        if (activeCard) {
+          activeCard.style.transform = '';
+          activeCard.classList.remove('tilting');
+          activeCard = null;
+        }
+      });
+
+      // 2. Smooth 60fps loop for Laser + Parallax
       function tick() {
         rx += (mx - rx) * 0.18;
         ry += (my - ry) * 0.18;
@@ -4216,14 +4272,13 @@
 
         const activeArt = document.querySelector('.slide.active .dark-art-card svg, .slide.active .art-glass svg');
         if (activeArt) {
-          activeArt.style.transform = `translate3d(${(curPx * 10).toFixed(1)}px, ${(curPy * 8).toFixed(1)}px, 0)`;
+          activeArt.style.transform = `translate3d(${(curPx * 11).toFixed(1)}px, ${(curPy * 9).toFixed(1)}px, 0)`;
         }
-
         requestAnimationFrame(tick);
       }
       requestAnimationFrame(tick);
 
-      // 3. Click ripple when Laser mode is ON
+      // 3. Click Focus Ripple when Laser mode is ON
       document.addEventListener('click', (e) => {
         if (!document.body.classList.contains('laser-on')) return;
         if (e.target.closest('.control-bar, .bar')) return;
@@ -4235,16 +4290,24 @@
         setTimeout(() => rip.remove(), 680);
       });
 
-      // 4. Toggle Laser Pointer (Key L or toolbar button)
+      // 4. Toggle Laser (L) & Theater Spotlight (H)
       window.toggleLaser = function() {
         document.body.classList.toggle('laser-on');
         const btn = document.getElementById('btnLaser');
         if (btn) btn.classList.toggle('active', document.body.classList.contains('laser-on'));
       };
+      window.toggleSpot = function() {
+        document.body.classList.toggle('spot-on');
+        mask.style.setProperty('--sx', mx + 'px');
+        mask.style.setProperty('--sy', my + 'px');
+        const btn = document.getElementById('btnSpot');
+        if (btn) btn.classList.toggle('active', document.body.classList.contains('spot-on'));
+      };
 
       document.addEventListener('keydown', (e) => {
         if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
         if (e.key === 'l' || e.key === 'L') window.toggleLaser();
+        else if (e.key === 'h' || e.key === 'H') window.toggleSpot();
       });
     })();
   </script>
