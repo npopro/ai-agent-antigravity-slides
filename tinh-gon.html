@@ -792,55 +792,131 @@
       z-index: 15;
     }
 
-    /* 2. Presenter Laser Pointer Mode (Toggle with Key L) */
+    /* 2. Live AI Agent Active Cursor Mode (Toggle with Key L) */
     body.laser-on, body.laser-on * {
       cursor: none !important;
     }
-    .laser-dot {
+    .agent-core {
       position: fixed;
       top: 0; left: 0;
-      width: 14px; height: 14px;
-      margin: -7px 0 0 -7px;
-      border-radius: 50%;
-      background: #FF4D4F;
-      box-shadow: 0 0 0 4px rgba(255, 77, 79, 0.28), 0 0 22px 6px rgba(255, 77, 79, 0.65);
+      width: 22px; height: 22px;
+      margin: -11px 0 0 -11px;
       pointer-events: none;
       z-index: 9999;
       opacity: 0;
       transition: opacity 0.2s ease;
       will-change: transform;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-    .laser-ring {
+    .agent-core svg {
+      width: 22px; height: 22px;
+      filter: drop-shadow(0 0 8px rgba(104, 154, 75, 0.9));
+    }
+    .agent-orbit {
       position: fixed;
       top: 0; left: 0;
-      width: 44px; height: 44px;
-      margin: -22px 0 0 -22px;
-      border-radius: 50%;
-      border: 2px solid rgba(104, 154, 75, 0.78);
-      background: radial-gradient(circle, rgba(104, 154, 75, 0.14), transparent 70%);
+      width: 56px; height: 56px;
+      margin: -28px 0 0 -28px;
       pointer-events: none;
       z-index: 9998;
       opacity: 0;
-      transition: opacity 0.2s ease;
+      transition: opacity 0.22s ease;
       will-change: transform;
     }
-    body.laser-on .laser-dot,
-    body.laser-on .laser-ring {
+    .agent-orbit-spin {
+      width: 100%; height: 100%;
+      border-radius: 50%;
+      border: 1.8px dashed rgba(104, 154, 75, 0.88);
+      background: radial-gradient(circle, rgba(104, 154, 75, 0.14) 0%, transparent 68%);
+      position: relative;
+      animation: agentSpin 4.2s linear infinite;
+    }
+    .agent-orbit-spin::before,
+    .agent-orbit-spin::after {
+      content: '';
+      position: absolute;
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: #689A4B;
+      box-shadow: 0 0 10px 2px rgba(104, 154, 75, 0.9);
+    }
+    .agent-orbit-spin::before { top: -4px; left: 50%; margin-left: -3.5px; background: #C6E6AE; }
+    .agent-orbit-spin::after { bottom: -4px; left: 50%; margin-left: -3.5px; background: #689A4B; }
+    @keyframes agentSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .agent-pill {
+      position: fixed;
+      top: 0; left: 0;
+      margin: 16px 0 0 22px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(34, 58, 35, 0.92);
+      border: 1px solid rgba(198, 230, 174, 0.55);
+      color: #E8F5E1;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+      box-shadow: 0 6px 18px rgba(20, 38, 21, 0.35);
+      pointer-events: none;
+      z-index: 9998;
+      opacity: 0;
+      transition: opacity 0.22s ease, background 0.2s ease;
+      will-change: transform;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .agent-pill .a-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: #8CC46A;
+      box-shadow: 0 0 8px #8CC46A;
+      animation: agentBlink 1.2s ease-in-out infinite;
+    }
+    @keyframes agentBlink {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.75); }
+    }
+    body.laser-on .agent-core,
+    body.laser-on .agent-orbit,
+    body.laser-on .agent-pill {
       opacity: 1;
     }
-    .laser-ripple {
+    .agent-scan-wave {
       position: fixed;
-      width: 24px; height: 24px;
-      margin: -12px 0 0 -12px;
+      width: 30px; height: 30px;
+      margin: -15px 0 0 -15px;
       border-radius: 50%;
-      border: 2.5px solid #FF4D4F;
+      border: 2.5px solid #689A4B;
+      box-shadow: 0 0 14px rgba(104, 154, 75, 0.65);
       pointer-events: none;
       z-index: 9997;
-      animation: laserPulseOut 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      animation: agentWaveOut 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
-    @keyframes laserPulseOut {
-      0% { transform: scale(0.6); opacity: 0.95; }
-      100% { transform: scale(3.4); opacity: 0; }
+    @keyframes agentWaveOut {
+      0% { transform: scale(0.55); opacity: 0.95; }
+      100% { transform: scale(3.6); opacity: 0; }
+    }
+    .agent-spark {
+      position: fixed;
+      width: 6px; height: 6px;
+      margin: -3px 0 0 -3px;
+      border-radius: 50%;
+      background: #C6E6AE;
+      box-shadow: 0 0 8px #689A4B;
+      pointer-events: none;
+      z-index: 9997;
+      animation: sparkFly 0.62s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes sparkFly {
+      0% { transform: translate(0, 0) scale(1); opacity: 1; }
+      100% { transform: translate(var(--dx), var(--dy)) scale(0.1); opacity: 0; }
     }
 
     /* 3. Theater Spotlight Mask Mode (Toggle with Key H) — dims entire screen except cursor beam! */
@@ -863,7 +939,7 @@
     }
 
     @media (hover: none), (prefers-reduced-motion: reduce), print {
-      .laser-dot, .laser-ring, .laser-ripple, .theater-mask { display: none !important; }
+      .agent-core, .agent-orbit, .agent-pill, .agent-scan-wave, .agent-spark, .theater-mask { display: none !important; }
       .card::after, .box::after, .ag-card::after, .agenda-item::after,
       .flow-box::after, .frontier-col::after, .eco-row::after, .row::after { display: none !important; }
     }
@@ -1765,7 +1841,7 @@
     <span class="tmr" id="tmr" onclick="toggleTmr()" ondblclick="resetTmr()" title="Click: Chạy/Dừng • Double-click: Đặt lại">⏱ 15:00</span>
     <div class="sep"></div>
     <button class="cbtn" id="btnSpot" onclick="toggleSpot()" title="Đèn soi sân khấu theo chuột (H)">◉ Soi</button>
-    <button class="cbtn" id="btnLaser" onclick="toggleLaser()" title="Bật/tắt bút Laser trình chiếu (L)">◎ Laser</button>
+    <button class="cbtn" id="btnLaser" onclick="toggleLaser()" title="Bật/tắt con trỏ AI Agent đang hoạt động (L)">✦ Agent</button>
     <button class="cbtn" id="btnFx" onclick="cycleFx()" title="Đổi hiệu ứng chuyển slide (M)">✦ 3D</button>
     <button class="cbtn" onclick="document.body.classList.toggle('dark-mode')" title="Sáng/Tối (D)">☀/☾</button>
     <button class="cbtn" onclick="toggleFS()" title="Toàn màn hình (F)">⛶</button>
@@ -1889,26 +1965,39 @@
       if (e.key === 'm' || e.key === 'M') cycleFx();
     });
 
-    // ==================== INTERACTIVE MOUSE ENGINE (3D TILT, FOCUS DIM, LASER & THEATER SPOTLIGHT) ====================
+    // ==================== INTERACTIVE MOUSE ENGINE (3D TILT, FOCUS DIM, LIVE AI AGENT CURSOR & SPOTLIGHT) ====================
     (function initMouseFX() {
       if (window.matchMedia('(hover: none)').matches) return;
 
-      const dot = document.createElement('div');
-      dot.className = 'laser-dot';
-      const ring = document.createElement('div');
-      ring.className = 'laser-ring';
+      // Live AI Agent Cursor elements
+      const core = document.createElement('div');
+      core.className = 'agent-core';
+      core.innerHTML = '<svg viewBox="0 0 24 24" fill="none"><polygon points="12,2 21,7 21,17 12,22 3,17 3,7" fill="#345635" stroke="#C6E6AE" stroke-width="2"/><circle cx="12" cy="12" r="3.2" fill="#ffffff"/></svg>';
+
+      const orbit = document.createElement('div');
+      orbit.className = 'agent-orbit';
+      orbit.innerHTML = '<div class="agent-orbit-spin"></div>';
+
+      const pill = document.createElement('div');
+      pill.className = 'agent-pill';
+      pill.innerHTML = '<span class="a-dot"></span><span class="a-txt">Agent active</span>';
+      const pillTxt = pill.querySelector('.a-txt');
+
       const mask = document.createElement('div');
       mask.className = 'theater-mask';
+
       document.body.appendChild(mask);
-      document.body.appendChild(ring);
-      document.body.appendChild(dot);
+      document.body.appendChild(orbit);
+      document.body.appendChild(pill);
+      document.body.appendChild(core);
 
       let mx = window.innerWidth / 2, my = window.innerHeight / 2;
       let rx = mx, ry = my;
       let px = 0, py = 0, curPx = 0, curPy = 0;
       let activeCard = null;
+      let clickTimer = null;
 
-      // 1. 3D Magnetic Tilt on Hovering Any Card
+      // 1. 3D Magnetic Tilt + Live Agent Status
       const cardSel = '.card, .box, .ag-card, .agenda-item, .flow-box, .frontier-col, .eco-row, .row:not(.hd-row)';
       document.addEventListener('mousemove', (e) => {
         mx = e.clientX;
@@ -1916,7 +2005,6 @@
         px = (mx / window.innerWidth - 0.5) * 2;
         py = (my / window.innerHeight - 0.5) * 2;
 
-        // Theater spotlight coordinates
         if (document.body.classList.contains('spot-on')) {
           mask.style.setProperty('--sx', mx + 'px');
           mask.style.setProperty('--sy', my + 'px');
@@ -1937,6 +2025,9 @@
           const tiltX = (-y * 7).toFixed(2);
           const tiltY = (x * 7).toFixed(2);
           card.style.transform = `perspective(900px) rotateX(${tiltX}deg) rotateY(${tiltY}deg) translateY(-5px) scale(1.022)`;
+          if (!clickTimer && pillTxt) pillTxt.textContent = 'Agent analyzing...';
+        } else {
+          if (!clickTimer && pillTxt) pillTxt.textContent = 'Agent active';
         }
       }, { passive: true });
 
@@ -1948,16 +2039,17 @@
         }
       });
 
-      // 2. Smooth 60fps loop for Laser + Parallax
+      // 2. Smooth 60fps loop for Agent Orbit + Parallax
       function tick() {
-        rx += (mx - rx) * 0.18;
-        ry += (my - ry) * 0.18;
+        rx += (mx - rx) * 0.16;
+        ry += (my - ry) * 0.16;
         curPx += (px - curPx) * 0.06;
         curPy += (py - curPy) * 0.06;
 
         if (document.body.classList.contains('laser-on')) {
-          dot.style.transform = `translate3d(${mx}px, ${my}px, 0)`;
-          ring.style.transform = `translate3d(${rx}px, ${ry}px, 0)`;
+          core.style.transform = `translate3d(${mx}px, ${my}px, 0)`;
+          orbit.style.transform = `translate3d(${rx}px, ${ry}px, 0)`;
+          pill.style.transform = `translate3d(${rx}px, ${ry}px, 0)`;
         }
 
         const activeArt = document.querySelector('.slide.active .dark-art-card svg, .slide.active .art-glass svg');
@@ -1968,19 +2060,45 @@
       }
       requestAnimationFrame(tick);
 
-      // 3. Click Focus Ripple when Laser mode is ON
+      // 3. Click Scan Wave + Nano-Sparks when AI Agent Cursor is ON
       document.addEventListener('click', (e) => {
         if (!document.body.classList.contains('laser-on')) return;
         if (e.target.closest('.control-bar, .bar')) return;
-        const rip = document.createElement('div');
-        rip.className = 'laser-ripple';
-        rip.style.left = e.clientX + 'px';
-        rip.style.top = e.clientY + 'px';
-        document.body.appendChild(rip);
-        setTimeout(() => rip.remove(), 680);
+
+        // Radar scan wave
+        const wave = document.createElement('div');
+        wave.className = 'agent-scan-wave';
+        wave.style.left = e.clientX + 'px';
+        wave.style.top = e.clientY + 'px';
+        document.body.appendChild(wave);
+        setTimeout(() => wave.remove(), 740);
+
+        // 6 hexagonal-angle nano sparks
+        for (let i = 0; i < 6; i++) {
+          const ang = (Math.PI * 2 * i) / 6 + 0.25;
+          const dist = 34 + Math.random() * 14;
+          const sp = document.createElement('div');
+          sp.className = 'agent-spark';
+          sp.style.left = e.clientX + 'px';
+          sp.style.top = e.clientY + 'px';
+          sp.style.setProperty('--dx', (Math.cos(ang) * dist).toFixed(1) + 'px');
+          sp.style.setProperty('--dy', (Math.sin(ang) * dist).toFixed(1) + 'px');
+          document.body.appendChild(sp);
+          setTimeout(() => sp.remove(), 650);
+        }
+
+        // Brief executed status feedback
+        if (pillTxt) {
+          pillTxt.textContent = '✓ Executed';
+          clearTimeout(clickTimer);
+          clickTimer = setTimeout(() => {
+            clickTimer = null;
+            pillTxt.textContent = activeCard ? 'Agent analyzing...' : 'Agent active';
+          }, 900);
+        }
       });
 
-      // 4. Toggle Laser (L) & Theater Spotlight (H)
+      // 4. Toggle Live AI Agent Cursor (L) & Theater Spotlight (H)
       window.toggleLaser = function() {
         document.body.classList.toggle('laser-on');
         const btn = document.getElementById('btnLaser');
