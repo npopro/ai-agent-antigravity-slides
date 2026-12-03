@@ -1734,6 +1734,135 @@
     .code-box code, .callout code {
       white-space: normal;
     }
+
+    /* ==================== REFINED SLOW AMBIENT MOTION (KEYNOTE LIVE) ==================== */
+    /* 1. Gentle architectural light breath on Dark Green Cover & Section Dividers */
+    .slide.dark,
+    .slide.slide-dark {
+      overflow: hidden;
+    }
+    .slide.dark::after,
+    .slide.slide-dark::after {
+      content: '';
+      position: absolute;
+      width: 58vw;
+      height: 58vw;
+      max-width: 720px;
+      max-height: 720px;
+      top: -18%;
+      right: -12%;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(164, 214, 130, 0.22) 0%, rgba(104, 154, 75, 0.08) 45%, transparent 72%);
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0;
+    }
+    .slide.dark.active::after,
+    .slide.slide-dark.active::after {
+      opacity: 1;
+      animation: ambientDrift 14s ease-in-out infinite alternate;
+    }
+    .slide.dark > :not(.slide-logo):not(.slide-author),
+    .slide.slide-dark > :not(.slide-logo):not(.slide-author) {
+      position: relative;
+      z-index: 2;
+    }
+    @keyframes ambientDrift {
+      0% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.72; }
+      50% { transform: translate3d(-48px, 34px, 0) scale(1.12); opacity: 1; }
+      100% { transform: translate3d(24px, -22px, 0) scale(0.96); opacity: 0.8; }
+    }
+
+    /* 2. Ultra-slow floating glass artwork on Cover & Chapter Dividers */
+    @keyframes floatSlow {
+      0%, 100% { transform: translate3d(0, 0, 0); }
+      50% { transform: translate3d(0, -10px, 0); }
+    }
+    .slide.active .dark-art-card,
+    .slide.active .art-glass {
+      animation: revealPop 0.78s cubic-bezier(0.16, 1, 0.3, 1) 0.18s both,
+                 floatSlow 9s ease-in-out 1s infinite;
+    }
+
+    /* 3. Slow orbital spin on dashed orbit rings inside SVGs */
+    @keyframes slowOrbit {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .slide.active .dark-art-card svg circle[stroke-dasharray],
+    .slide.active .art-glass svg circle[stroke-dasharray] {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: slowOrbit 28s linear infinite;
+    }
+
+    /* 4. Slow continuous flow on dashed trajectory paths (3D House Tour curve, progression lines) */
+    @keyframes dashFlow {
+      from { stroke-dashoffset: 48; }
+      to { stroke-dashoffset: 0; }
+    }
+    .slide.active svg path[stroke-dasharray] {
+      animation: dashFlow 4.5s linear infinite;
+    }
+
+    /* 5. Subtle gentle breathing pulse on hero highlight cards & winner rows */
+    @keyframes softBreathe {
+      0%, 100% {
+        box-shadow: 0 0 0 3px rgba(104, 154, 75, 0.18), 0 18px 36px -12px rgba(52, 86, 53, 0.42);
+      }
+      50% {
+        box-shadow: 0 0 0 7px rgba(104, 154, 75, 0.34), 0 22px 46px -10px rgba(104, 154, 75, 0.52);
+      }
+    }
+    .slide.active .box.hero-green,
+    .slide.active .row.win,
+    .slide.active .eco-row.eco-winner,
+    .slide.active .ag-card.star,
+    .slide.active .agenda-item.highlight {
+      animation: revealUp 0.56s cubic-bezier(0.16, 1, 0.3, 1) both,
+                 softBreathe 6.5s ease-in-out 0.9s infinite;
+    }
+
+    /* 6. Gentle pulse on SVG pipeline arrows & mini header illustrations */
+    @keyframes subtlePulse {
+      0%, 100% { opacity: 0.82; transform: translateX(0); }
+      50% { opacity: 1; transform: translateX(3px); }
+    }
+    .slide.active .vstrip svg path[stroke="#689A4B"],
+    .slide.active .visual-strip svg path[stroke="#689A4B"] {
+      animation: subtlePulse 3.6s ease-in-out infinite;
+    }
+    @keyframes miniFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-3px); }
+    }
+    .slide.active .slide-mini-art {
+      animation: miniFloat 7s ease-in-out infinite;
+    }
+
+    /* 7. Slow shimmer on Frontier Firm icons & 90' ring */
+    @keyframes gentleScale {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.045); }
+    }
+    .slide.active .f-node.agent.deep,
+    .slide.active .f-node.human.lead {
+      animation: gentleScale 6s ease-in-out infinite;
+    }
+    .slide.active .dark-art-card svg text[font-size="38"],
+    .slide.active .art-glass svg text[font-size="42"],
+    .slide.active .dark-art-card svg text[font-size="20"],
+    .slide.active .art-glass svg text[font-size="18"] {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: gentleScale 5.5s ease-in-out infinite;
+    }
+
+    /* Disable all ambient loops when printing or reduced motion */
+    @media (prefers-reduced-motion: reduce), print {
+      .slide.dark::after, .slide.slide-dark::after { display: none !important; }
+      .slide *, .slide *::after { animation: none !important; }
+    }
   </style>
 </head>
 <body>
