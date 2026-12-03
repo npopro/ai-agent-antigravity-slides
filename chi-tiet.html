@@ -4031,6 +4031,7 @@
       <div class="ctrl-sep"></div>
       <span class="timer-display" id="timerDisplay" onclick="toggleTimer()" ondblclick="resetTimer()" title="Click: Bắt đầu/Tạm dừng • Double-click: Đặt lại theo chặng hiện tại">⏱ 30:00</span>
       <div class="ctrl-sep"></div>
+      <button class="ctrl-btn active" id="btnSfx" onclick="AgentSFX.toggle()" title="Bật/tắt âm thanh Digital Agent (V)">🔊 SFX</button>
       <button class="ctrl-btn" id="btnSpot" onclick="toggleSpot()" title="Đèn soi sân khấu theo chuột (H)">◉ Soi</button>
       <button class="ctrl-btn" id="btnLaser" onclick="toggleLaser()" title="Bật/tắt con trỏ AI Agent đang hoạt động (L)">✦ Agent</button>
       <button class="ctrl-btn" id="btnFx" onclick="cycleFx()" title="Đổi hiệu ứng chuyển slide (M)">✦ 3D</button>
@@ -4427,6 +4428,170 @@
         if (e.key === 'l' || e.key === 'L') window.toggleLaser();
         else if (e.key === 'h' || e.key === 'H') window.toggleSpot();
       });
+    })();
+
+    // ==================== DIGITAL AI AGENT SOUND ENGINE (WEB AUDIO API — ZERO EXTERNAL FILES) ====================
+    const AgentSFX = (function() {
+      let ctx = null;
+      let enabled = true;
+      let lastHoverAt = 0;
+
+      function ensureCtx() {
+        if (!enabled) return null;
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          ctx = new AC();
+        }
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        return ctx;
+      }
+
+      function tone(freq, dur, vol, type, startDelay, endFreq) {
+        const c = ensureCtx();
+        if (!c) return;
+        const now = c.currentTime + (startDelay || 0);
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + dur);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(vol, now + Math.min(0.014, dur * 0.25));
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+      }
+
+      return {
+        isOn() { return enabled; },
+        toggle() {
+          enabled = !enabled;
+          const btn = document.getElementById('btnSfx');
+          if (btn) {
+            btn.textContent = enabled ? '🔊 SFX' : '🔇 SFX';
+            btn.classList.toggle('active', enabled);
+          }
+          if (enabled) this.uiTap();
+        },
+        // 1. Soft slide glide (or chapter bloom chord on dark divider slides)
+        slide(isDark) {
+          if (isDark) {
+            tone(392, 0.24, 0.045, 'sine', 0, 523.25);
+            tone(587.33, 0.28, 0.04, 'triangle', 0.055, 783.99);
+          } else {
+            tone(460, 0.11, 0.032, 'sine', 0, 620);
+            tone(740, 0.09, 0.018, 'triangle', 0.03, 880);
+          }
+        },
+        // 2. Crisp glass micro-tick when hovering onto a card
+        hover() {
+          const now = Date.now();
+          if (now - lastHoverAt < 95) return;
+          lastHoverAt = now;
+          tone(980, 0.032, 0.018, 'sine', 0, 1180);
+        },
+        // 3. AI Agent cursor boot / standby chime (Key L)
+        agentMode(on) {
+          if (on) {
+            tone(523.25, 0.09, 0.04, 'sine', 0);
+            tone(659.25, 0.09, 0.04, 'sine', 0.065);
+            tone(880.0, 0.16, 0.048, 'triangle', 0.13);
+          } else {
+            tone(659.25, 0.08, 0.035, 'sine', 0);
+            tone(440.0, 0.13, 0.032, 'sine', 0.06);
+          }
+        },
+        // 4. AI Agent radar scan + execute blip (Click in Agent mode)
+        execute() {
+          tone(840, 0.075, 0.048, 'sine', 0, 1260);
+          tone(1320, 0.12, 0.042, 'triangle', 0.06, 1560);
+        },
+        // 5. Snappy UI tap (Tabs, Spotlight, Transition mode, Checklist)
+        uiTap() {
+          tone(640, 0.055, 0.032, 'sine', 0, 820);
+        },
+        // 6. Polite completion bell when workshop countdown hits 00:00
+        timerDone() {
+          tone(523.25, 0.28, 0.06, 'sine', 0);
+          tone(659.25, 0.28, 0.06, 'sine', 0.18);
+          tone(783.99, 0.42, 0.07, 'triangle', 0.36);
+        }
+      };
+    })();
+
+    // Wire Digital Agent SFX to all deck interactions
+    (function wireAgentSFX() {
+      let lastSlideEl = document.querySelector('.slide.active');
+      let lastHoveredCard = null;
+
+      // Detect slide switches via MutationObserver on .slide.active
+      const mo = new MutationObserver(() => {
+        const nowActive = document.querySelector('.slide.active');
+        if (nowActive && nowActive !== lastSlideEl) {
+          lastSlideEl = nowActive;
+          const isDark = nowActive.classList.contains('dark') || nowActive.classList.contains('slide-dark');
+          AgentSFX.slide(isDark);
+        }
+      });
+      document.querySelectorAll('.slide').forEach(s => mo.observe(s, { attributes: true, attributeFilter: ['class'] }));
+
+      // Card hover micro-tick (fires once per entered card)
+      const cardSel = '.card, .box, .ag-card, .agenda-item, .flow-box, .frontier-col, .eco-row, .row:not(.hd-row)';
+      document.addEventListener('mousemove', (e) => {
+        const card = e.target.closest(cardSel);
+        if (card && card !== lastHoveredCard) {
+          lastHoveredCard = card;
+          AgentSFX.hover();
+        } else if (!card) {
+          lastHoveredCard = null;
+        }
+      }, { passive: true });
+
+      // Click sounds: Agent Execute OR UI Tab / Checklist / Mode buttons
+      document.addEventListener('click', (e) => {
+        if (e.target.closest('#btnSfx')) return;
+        if (e.target.closest('#btnLaser')) {
+          setTimeout(() => AgentSFX.agentMode(document.body.classList.contains('laser-on')), 10);
+          return;
+        }
+        if (e.target.closest('.tab-btn, .tbtn, .check-item, #btnSpot, #btnFx, #btnNotes, #btnOverview, #bNotes, #bOv')) {
+          AgentSFX.uiTap();
+          return;
+        }
+        if (document.body.classList.contains('laser-on') && !e.target.closest('.control-bar, .bar')) {
+          AgentSFX.execute();
+        }
+      });
+
+      // Keyboard shortcut V to mute/unmute, plus L chime
+      document.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        if (e.key === 'v' || e.key === 'V') AgentSFX.toggle();
+        else if (e.key === 'l' || e.key === 'L') {
+          setTimeout(() => AgentSFX.agentMode(document.body.classList.contains('laser-on')), 10);
+        } else if (e.key === 'h' || e.key === 'H' || e.key === 'm' || e.key === 'M') {
+          AgentSFX.uiTap();
+        }
+      });
+
+      // Watch timer hitting 00:00
+      const timerEl = document.getElementById('timerDisplay') || document.getElementById('tmr');
+      if (timerEl) {
+        let prevTxt = timerEl.textContent;
+        const tmo = new MutationObserver(() => {
+          const curTxt = timerEl.textContent || '';
+          if (curTxt.includes('00:00') && !prevTxt.includes('00:00')) {
+            AgentSFX.timerDone();
+          }
+          prevTxt = curTxt;
+        });
+        tmo.observe(timerEl, { childList: true, characterData: true, subtree: true });
+      }
     })();
   </script>
 </body>
