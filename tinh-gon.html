@@ -1111,6 +1111,50 @@
       white-space: nowrap !important;
       flex-shrink: 0 !important;
     }
+
+    /* ==================== STAGE PROGRESS STATE ON OVERVIEW (SLIDE 02) ==================== */
+    .ag-card, .agenda-item {
+      position: relative;
+    }
+    .stage-pill-status {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      letter-spacing: 0.04em;
+      pointer-events: none;
+      transition: all 0.25s ease;
+    }
+    .ag-card.stage-done, .agenda-item.stage-done {
+      opacity: 0.72;
+      border-color: rgba(104, 154, 75, 0.45);
+    }
+    .ag-card.stage-done .stage-pill-status,
+    .agenda-item.stage-done .stage-pill-status {
+      background: #EEF4EA;
+      color: #345635;
+      border: 1px solid #C2DBA9;
+    }
+    .ag-card.stage-next, .agenda-item.stage-next {
+      border: 2.5px solid #689A4B !important;
+      box-shadow: 0 0 0 4px rgba(104, 154, 75, 0.2), 0 14px 28px -10px rgba(52, 86, 53, 0.28) !important;
+      opacity: 1 !important;
+    }
+    .ag-card.stage-next .stage-pill-status,
+    .agenda-item.stage-next .stage-pill-status {
+      background: #689A4B;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(104, 154, 75, 0.45);
+    }
+    .ag-card.star.stage-next .stage-pill-status,
+    .agenda-item.highlight.stage-next .stage-pill-status {
+      background: #ffffff;
+      color: #345635;
+    }
   </style>
 </head>
 <body class="locked">
@@ -2693,6 +2737,128 @@
           toggleBar(false);
         }
       });
+    })();
+
+    // ==================== AUTO-RETURN TO 8-STAGE OVERVIEW AFTER EACH STAGE ====================
+    (function initStageOverviewLoop() {
+      const OVERVIEW_IDX = 1;
+      const STAGES = [{start:2,end:5},{start:6,end:8},{start:9,end:13},{start:14,end:17},{start:18,end:21},{start:22,end:24},{start:25,end:26},{start:27,end:28}];
+      const completedStages = new Set();
+      let nextStageIdx = 0;
+      let prevFromOverview = 0;
+
+      const stageCards = Array.from(document.querySelectorAll('.ag-card'));
+      stageCards.forEach((card) => {
+        if (!card.querySelector('.stage-pill-status')) {
+          const badge = document.createElement('span');
+          badge.className = 'stage-pill-status';
+          card.appendChild(badge);
+        }
+      });
+
+      function stageOfSlide(idx) {
+        return STAGES.findIndex(s => idx >= s.start && idx <= s.end);
+      }
+
+      function renderStageBadges() {
+        stageCards.forEach((card, i) => {
+          const badge = card.querySelector('.stage-pill-status');
+          const isDone = completedStages.has(i);
+          const isNext = (i === nextStageIdx);
+          card.classList.toggle('stage-done', isDone && !isNext);
+          card.classList.toggle('stage-next', isNext);
+          if (badge) {
+            if (isNext) badge.textContent = completedStages.size === 0 && i === 0 ? '▶ Bắt đầu' : '▶ Tiếp theo';
+            else if (isDone) badge.textContent = '✓ Đã xong';
+            else badge.textContent = '';
+            badge.style.display = badge.textContent ? 'inline-block' : 'none';
+          }
+        });
+      }
+
+      const _origGo = go;
+      go = function(i) {
+        const target = Math.max(0, Math.min(slides.length - 1, i));
+        if (target === 0) {
+          completedStages.clear();
+          nextStageIdx = 0;
+          prevFromOverview = 0;
+        } else {
+          const st = stageOfSlide(target);
+          if (st >= 0) {
+            nextStageIdx = st;
+            prevFromOverview = st > 0 ? STAGES[st - 1].end : 0;
+          }
+        }
+        _origGo(target);
+        renderStageBadges();
+      };
+
+      next = function() {
+        // 1. From Cover (0) -> Overview (1)
+        if (cur === 0) {
+          prevFromOverview = 0;
+          cur = OVERVIEW_IDX;
+          sync();
+          renderStageBadges();
+          return;
+        }
+        // 2. From Overview (1) -> Enter the upcoming Stage
+        if (cur === OVERVIEW_IDX) {
+          const st = Math.min(nextStageIdx, STAGES.length - 1);
+          cur = STAGES[st].start;
+          sync();
+          renderStageBadges();
+          return;
+        }
+        // 3. At the END of Stage 1..7 -> Mark done & Return to Overview (1)!
+        const stIdx = stageOfSlide(cur);
+        if (stIdx >= 0 && stIdx < STAGES.length - 1 && cur === STAGES[stIdx].end) {
+          completedStages.add(stIdx);
+          nextStageIdx = stIdx + 1;
+          prevFromOverview = cur;
+          cur = OVERVIEW_IDX;
+          sync();
+          renderStageBadges();
+          return;
+        }
+        // 4. Normal forward step inside a stage
+        if (cur < slides.length - 1) {
+          cur++;
+          sync();
+          renderStageBadges();
+        }
+      };
+
+      prev = function() {
+        // 1. From Overview (1) -> Back to Cover (0) or last slide of finished stage
+        if (cur === OVERVIEW_IDX) {
+          cur = prevFromOverview;
+          sync();
+          renderStageBadges();
+          return;
+        }
+        // 2. At the START of any stage -> Return cleanly to Overview (1)
+        const stIdx = stageOfSlide(cur);
+        if (stIdx >= 0 && cur === STAGES[stIdx].start) {
+          nextStageIdx = stIdx;
+          prevFromOverview = stIdx > 0 ? STAGES[stIdx - 1].end : 0;
+          cur = OVERVIEW_IDX;
+          sync();
+          renderStageBadges();
+          return;
+        }
+        // 3. Normal backward step inside a stage
+        if (cur > 0) {
+          cur--;
+          sync();
+          renderStageBadges();
+        }
+      };
+
+      window.__debugNext = () => { next(); return cur; };
+      window.__debugPrev = () => { prev(); return cur; };
+      renderStageBadges();
     })();
   </script>
 </body>
