@@ -2263,15 +2263,31 @@
       pointer-events: none;
       transition: all 0.25s ease;
     }
-    .ag-card.stage-done, .agenda-item.stage-done {
-      opacity: 0.72;
-      border-color: rgba(104, 154, 75, 0.45);
+    .slide.active .ag-card.stage-done,
+    .slide.active .agenda-item.stage-done,
+    .ag-card.stage-done,
+    .agenda-item.stage-done,
+    .g4:has(> :hover) > .ag-card.stage-done:not(:hover),
+    .agenda-grid:has(> :hover) > .agenda-item.stage-done:not(:hover) {
+      animation: none !important;
+      opacity: 0.1 !important;
+      filter: grayscale(100%) !important;
+      background: #E5E7EB !important;
+      border-color: #CBD5E1 !important;
+      box-shadow: none !important;
+      color: #6B7280 !important;
+      transition: opacity 0.3s ease, filter 0.3s ease !important;
+    }
+    .ag-card.stage-done:hover,
+    .agenda-item.stage-done:hover {
+      opacity: 0.35 !important;
+      filter: grayscale(85%) !important;
     }
     .ag-card.stage-done .stage-pill-status,
     .agenda-item.stage-done .stage-pill-status {
-      background: #EEF4EA;
-      color: #345635;
-      border: 1px solid #C2DBA9;
+      background: #D1D5DB !important;
+      color: #4B5563 !important;
+      border: 1px solid #9CA3AF !important;
     }
     .ag-card.stage-next, .agenda-item.stage-next {
       border: 2.5px solid #689A4B !important;
@@ -2569,8 +2585,8 @@
               <div class="agenda-name">Phân tích & đặt đề bài riêng cho mỗi người</div>
               <div class="agenda-tag">Thiết kế OIPO</div>
             </div>
-            <div class="agenda-item highlight" onclick="goToSlide(28)">
-              <div class="agenda-step">Chặng 07 ★</div>
+            <div class="agenda-item" onclick="goToSlide(28)">
+              <div class="agenda-step">Chặng 07</div>
               <div class="agenda-time">90’</div>
               <div class="agenda-name">Đồng hành thực hành & giải đáp thắc mắc</div>
               <div class="agenda-tag">Hands-on Lab</div>

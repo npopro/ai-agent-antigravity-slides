@@ -1129,15 +1129,31 @@
       pointer-events: none;
       transition: all 0.25s ease;
     }
-    .ag-card.stage-done, .agenda-item.stage-done {
-      opacity: 0.72;
-      border-color: rgba(104, 154, 75, 0.45);
+    .slide.active .ag-card.stage-done,
+    .slide.active .agenda-item.stage-done,
+    .ag-card.stage-done,
+    .agenda-item.stage-done,
+    .g4:has(> :hover) > .ag-card.stage-done:not(:hover),
+    .agenda-grid:has(> :hover) > .agenda-item.stage-done:not(:hover) {
+      animation: none !important;
+      opacity: 0.1 !important;
+      filter: grayscale(100%) !important;
+      background: #E5E7EB !important;
+      border-color: #CBD5E1 !important;
+      box-shadow: none !important;
+      color: #6B7280 !important;
+      transition: opacity 0.3s ease, filter 0.3s ease !important;
+    }
+    .ag-card.stage-done:hover,
+    .agenda-item.stage-done:hover {
+      opacity: 0.35 !important;
+      filter: grayscale(85%) !important;
     }
     .ag-card.stage-done .stage-pill-status,
     .agenda-item.stage-done .stage-pill-status {
-      background: #EEF4EA;
-      color: #345635;
-      border: 1px solid #C2DBA9;
+      background: #D1D5DB !important;
+      color: #4B5563 !important;
+      border: 1px solid #9CA3AF !important;
     }
     .ag-card.stage-next, .agenda-item.stage-next {
       border: 2.5px solid #689A4B !important;
@@ -1391,7 +1407,7 @@
           <div class="ag-card" onclick="go(14)"><div class="lbl">Chặng 04</div><div class="big-num">15’</div><div class="ttl">Định nghĩa dùng chung</div></div>
           <div class="ag-card" onclick="go(18)"><div class="lbl">Chặng 05</div><div class="big-num">15’</div><div class="ttl">Quy tắc làm việc với AI</div></div>
           <div class="ag-card" onclick="go(22)"><div class="lbl">Chặng 06</div><div class="big-num">30’</div><div class="ttl">Đặt đề bài riêng cho mỗi người</div></div>
-          <div class="ag-card star" onclick="go(25)"><div class="lbl">Chặng 07 ★</div><div class="big-num">90’</div><div class="ttl">Đồng hành thực hành &amp; Q&amp;A</div></div>
+          <div class="ag-card" onclick="go(25)"><div class="lbl">Chặng 07</div><div class="big-num">90’</div><div class="ttl">Đồng hành thực hành &amp; Q&amp;A</div></div>
           <div class="ag-card" onclick="go(27)"><div class="lbl">Chặng 08</div><div class="big-num">30’</div><div class="ttl">Tổng kết &amp; Kế hoạch 30 ngày</div></div>
         </div>
       </div>
