@@ -1155,6 +1155,164 @@
       background: #ffffff;
       color: #345635;
     }
+  
+    /* ==================== PERSISTENT DECK FOOTER (INSTRUCTOR + OVERVIEW BUTTON + TRE NGHE LOGO) ==================== */
+    @media screen {
+      .slide .slide-logo,
+      .slide .slide-author {
+        display: none !important;
+      }
+    }
+    body.locked .deck-footer {
+      visibility: hidden !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+    .deck-footer {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 16px;
+      height: 28px;
+      padding: 0 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 45;
+      pointer-events: none;
+      transition: bottom 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
+    }
+    .deck-footer-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      height: 28px;
+    }
+    .deck-footer-author {
+      font-family: var(--font-sans);
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      line-height: 1;
+      color: rgba(52, 86, 53, 0.72);
+      white-space: nowrap;
+      transition: color 0.25s ease;
+    }
+    .deck-footer-sep {
+      width: 1px;
+      height: 12px;
+      background: rgba(52, 86, 53, 0.22);
+      transition: background 0.25s ease;
+    }
+    .overview-back-btn {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 24px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(52, 86, 53, 0.22);
+      background: rgba(52, 86, 53, 0.07);
+      color: #345635;
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      line-height: 1;
+      white-space: nowrap;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.18s ease, opacity 0.2s ease;
+    }
+    .overview-back-btn:hover {
+      background: #689A4B;
+      border-color: #689A4B;
+      color: #ffffff;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(52, 86, 53, 0.22);
+    }
+    .overview-back-btn:active {
+      transform: translateY(0);
+    }
+    .deck-footer-right {
+      display: inline-flex;
+      align-items: center;
+      height: 28px;
+    }
+    .deck-footer-logo {
+      height: 24px;
+      width: auto;
+      display: block;
+      object-fit: contain;
+      opacity: 0.94;
+      transition: filter 0.25s ease, opacity 0.25s ease;
+    }
+
+    /* Auto-adapt on Dark Green slides & Dark Mode */
+    body.on-dark-slide .deck-footer-author,
+    body.dark-mode .deck-footer-author {
+      color: rgba(255, 255, 255, 0.78);
+    }
+    body.on-dark-slide .deck-footer-sep,
+    body.dark-mode .deck-footer-sep {
+      background: rgba(255, 255, 255, 0.24);
+    }
+    body.on-dark-slide .overview-back-btn,
+    body.dark-mode .overview-back-btn {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.26);
+      color: #ffffff;
+    }
+    body.on-dark-slide .overview-back-btn:hover,
+    body.dark-mode .overview-back-btn:hover {
+      background: #689A4B;
+      border-color: #8CC06C;
+      color: #ffffff;
+    }
+    body.on-dark-slide .deck-footer-logo,
+    body.dark-mode .deck-footer-logo {
+      filter: brightness(0) invert(1);
+    }
+
+    /* Subtle muted state when already viewing Slide 02 (Overview) */
+    body.on-overview-slide .overview-back-btn {
+      opacity: 0.52;
+    }
+
+    @media (max-width: 1180px) {
+      body.show-bar .deck-footer {
+        bottom: 64px;
+      }
+    }
+    @media (max-width: 720px) {
+      .deck-footer {
+        padding: 0 16px;
+        bottom: 12px;
+      }
+      .deck-footer-author {
+        font-size: 9.5px;
+      }
+      .overview-back-btn {
+        font-size: 10px;
+        padding: 0 8px;
+        height: 22px;
+      }
+      .deck-footer-logo {
+        height: 18px;
+      }
+    }
+    @media print {
+      .deck-footer {
+        display: none !important;
+      }
+      .slide .slide-logo,
+      .slide .slide-author {
+        display: flex !important;
+      }
+    }
+
   </style>
 </head>
 <body class="locked">
@@ -1178,10 +1336,6 @@
         <span>⏱ Mã đổi mới sau:</span>
         <strong id="totpRem">30s</strong>
       </div>
-      <div class="pin-status" id="pinStatus"></div>
-      <div class="pin-footer">Giảng viên: Nguyễn Quốc Phong</div>
-    </div>
-  </div>
       <div class="pin-status" id="pinStatus"></div>
       <div class="pin-footer">Giảng viên: Nguyễn Quốc Phong</div>
     </div>
@@ -2779,6 +2933,7 @@
       const _origGo = go;
       go = function(i) {
         const target = Math.max(0, Math.min(slides.length - 1, i));
+        if (target === OVERVIEW_IDX && cur !== OVERVIEW_IDX) { prevFromOverview = cur; }
         if (target === 0) {
           completedStages.clear();
           nextStageIdx = 0;
@@ -2860,6 +3015,71 @@
       window.__debugPrev = () => { prev(); return cur; };
       renderStageBadges();
     })();
+  
+    // ==================== PERSISTENT DECK FOOTER + OVERVIEW BACK BUTTON ====================
+    (function initPersistentDeckFooter() {
+      if (document.getElementById('deckFooter')) return;
+      const footer = document.createElement('footer');
+      footer.className = 'deck-footer';
+      footer.id = 'deckFooter';
+      footer.innerHTML =
+        '<div class="deck-footer-left">' +
+          '<span class="deck-footer-author">Giảng viên: Nguyễn Quốc Phong</span>' +
+          '<span class="deck-footer-sep" aria-hidden="true"></span>' +
+          '<button type="button" class="overview-back-btn" id="btnBackOverview" title="Quay lại trang Tổng quan các chặng (Phím O)">⌂ Tổng quan các chặng</button>' +
+        '</div>' +
+        '<div class="deck-footer-right">' +
+          '<img class="deck-footer-logo" id="deckFooterLogo" alt="Tre Nghệ" />' +
+        '</div>';
+      document.body.appendChild(footer);
+
+      const logoEl = document.getElementById('deckFooterLogo');
+      if (logoEl && typeof TRENGHE_LOGO_URI === 'string') {
+        logoEl.src = TRENGHE_LOGO_URI;
+      }
+
+      const btnBack = document.getElementById('btnBackOverview');
+      function jumpToOverview() {
+        if (document.body.classList.contains('locked')) return;
+        if (typeof AgentSFX !== 'undefined' && AgentSFX.uiTap) AgentSFX.uiTap();
+        go(1);
+      }
+      if (btnBack) {
+        btnBack.addEventListener('click', (e) => {
+          e.stopPropagation();
+          jumpToOverview();
+        });
+      }
+
+      document.addEventListener('keydown', (e) => {
+        if (document.body.classList.contains('locked')) return;
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        if ((e.key === 'o' || e.key === 'O') && !e.metaKey && !e.ctrlKey && !e.altKey) {
+          e.preventDefault();
+          jumpToOverview();
+        }
+      });
+
+      function syncFooterTheme() {
+        const active = document.querySelector('.slide.active');
+        if (!active) return;
+        const isDark = active.classList.contains('dark') || active.classList.contains('slide-dark');
+        document.body.classList.toggle('on-dark-slide', isDark);
+        const isOverview = (cur === 1);
+        document.body.classList.toggle('on-overview-slide', isOverview);
+        if (btnBack) {
+          btnBack.textContent = isOverview ? '✓ Đang ở Tổng quan' : '⌂ Tổng quan các chặng';
+        }
+      }
+
+      const stageEl = document.getElementById('stage') || document.querySelector('.stage');
+      if (stageEl) {
+        const obs = new MutationObserver(syncFooterTheme);
+        obs.observe(stageEl, { attributes: true, subtree: true, attributeFilter: ['class'] });
+      }
+      syncFooterTheme();
+    })();
+
   </script>
 </body>
 </html>
