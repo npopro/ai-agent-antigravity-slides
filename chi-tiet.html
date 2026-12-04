@@ -2216,6 +2216,35 @@
       body.locked * { display: none !important; }
       .pin-gate { display: none !important; }
     }
+
+    /* ==================== ON-DEMAND HIDDEN CONTROL BAR (TOGGLE WITH KEY C) ==================== */
+    .control-bar, .bar {
+      flex-wrap: nowrap !important;
+      white-space: nowrap !important;
+      width: max-content !important;
+      max-width: 96vw;
+      overflow-x: auto;
+      opacity: 0 !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+      transform: translateX(-50%) translateY(24px) scale(0.97) !important;
+      transition: opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+                  transform 0.32s cubic-bezier(0.16, 1, 0.3, 1),
+                  visibility 0.28s !important;
+    }
+    body.show-bar .control-bar,
+    body.show-bar .bar {
+      opacity: 1 !important;
+      visibility: visible !important;
+      pointer-events: auto !important;
+      transform: translateX(-50%) translateY(0) scale(1) !important;
+    }
+    .control-bar .ctrl-btn, .bar .cbtn,
+    .control-bar .slide-counter, .bar .cnt,
+    .control-bar .timer-display, .bar .tmr {
+      white-space: nowrap !important;
+      flex-shrink: 0 !important;
+    }
   </style>
 </head>
 <body class="locked">
@@ -4952,6 +4981,28 @@
       });
 
       setTimeout(() => { if (digits[0]) digits[0].focus(); }, 120);
+    })();
+
+    // ==================== ON-DEMAND CONTROL BAR TOGGLE (KEY C OR TAB) ====================
+    (function initBarToggle() {
+      function toggleBar(force) {
+        if (document.body.classList.contains('locked')) return;
+        const next = typeof force === 'boolean' ? force : !document.body.classList.contains('show-bar');
+        document.body.classList.toggle('show-bar', next);
+        if (typeof AgentSFX !== 'undefined') AgentSFX.uiTap();
+      }
+      window.toggleControlBar = toggleBar;
+
+      document.addEventListener('keydown', (e) => {
+        if (document.body.classList.contains('locked')) return;
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        if (e.key === 'c' || e.key === 'C' || e.key === 'Tab') {
+          e.preventDefault();
+          toggleBar();
+        } else if (e.key === 'Escape' && document.body.classList.contains('show-bar')) {
+          toggleBar(false);
+        }
+      });
     })();
   </script>
 </body>
